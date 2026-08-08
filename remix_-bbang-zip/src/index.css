@@ -1,0 +1,110 @@
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css');
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap');
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Pretendard", -apple-system, BlinkMacSystemFont, system-ui, Roboto, "Helvetica Neue", "Segoe UI", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", sans-serif;
+  --font-display: "Pretendard", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  --font-latin: "Manrope", sans-serif;
+
+  /* Lemonbase Color Tokens */
+  --color-primary: #328af6;
+  --color-primary-dark: #2270d4;
+  --color-primary-tint: #edf5ff;
+  --color-consult-green: #469f68;
+  --color-accent-purple: #5d3dd5;
+  --color-accent-yellow: #ffd750;
+  --color-accent-pink: #c7317b;
+
+  --color-ink: #1a2128;
+  --color-body: #4c5967;
+  --color-muted: #677583;
+  --color-faint: #cfd3d8;
+  --color-hairline: #e2e5e9;
+  --color-canvas: #ffffff;
+  --color-surface: #f1f5f9;
+  --color-surface-alt: #f9f9f9;
+  --color-dark: #2c2c38;
+  --color-on-primary: #ffffff;
+
+  /* Legacy Mappings for Seamless Compatibility */
+  --color-secondary: #469f68;
+  --color-background: #ffffff;
+  --color-on-surface: #1a2128;
+  --color-on-surface-variant: #4c5967;
+  --color-secondary-container: #edf5ff;
+  --color-on-secondary-container: #328af6;
+  --color-surface-container-high: #f1f5f9;
+  --color-surface-container-low: #f9f9f9;
+  --color-surface-container-lowest: #ffffff;
+}
+
+body {
+  background-color: var(--color-canvas);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Lemonbase Typography Helpers */
+.font-display-hero {
+  font-family: var(--font-display);
+  font-size: 48px;
+  font-weight: 700;
+  line-height: 1.30;
+  letter-spacing: -0.5px;
+}
+
+.font-section-head {
+  font-family: var(--font-display);
+  font-size: 44px;
+  font-weight: 700;
+  line-height: 1.40;
+  letter-spacing: -0.5px;
+}
+
+.font-subsection-head {
+  font-family: var(--font-display);
+  font-size: 36px;
+  font-weight: 700;
+  line-height: 1.44;
+  letter-spacing: -0.5px;
+}
+
+.font-card-head {
+  font-family: var(--font-display);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.40;
+  letter-spacing: -0.56px;
+}
+
+/* Lemonbase Soft Ambient Shadows */
+.shadow-lemonbase-ambient {
+  box-shadow: rgba(0, 0, 0, 0.08) 0px 8px 36px 0px;
+}
+
+.shadow-lemonbase-soft {
+  box-shadow: rgba(0, 0, 0, 0.04) 0px 12px 36px 0px;
+}
+
+.shadow-lemonbase-tight {
+  box-shadow: rgba(0, 0, 0, 0.08) 0px 1px 24px 0px;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Ensure nice line breaks in Korean */
+.break-keep {
+  word-break: keep-all;
+}
+
+
+

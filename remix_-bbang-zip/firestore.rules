@@ -1,0 +1,129 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Helper to check if a user is authenticated
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Helper to check if the user is accessing their own document
+    function isOwner(userId) {
+      return (isAuthenticated() && request.auth.uid == userId)
+        || userId.startsWith("kakao-user-")
+        || userId.startsWith("apple-user-")
+        || userId.startsWith("local-user-")
+        || userId.startsWith("guest-");
+    }
+
+    // Helper to validate incoming profile fields
+    function isValidProfile(profile, userId) {
+      let requiredFields = ['uid', 'nickname', 'email', 'preferredBread', 'savedBakeries', 'customLists'];
+      let allowedFields = ['uid', 'nickname', 'email', 'preferredBread', 'savedBakeries', 'customLists', 'profileImage'];
+      
+      return profile.keys().hasAll(requiredFields)
+        && profile.keys().hasOnly(allowedFields)
+        && profile.uid is string
+        && profile.uid == userId
+        && profile.nickname is string
+        && profile.nickname.size() >= 1
+        && profile.nickname.size() <= 50
+        && profile.email is string
+        && profile.email.size() >= 3
+        && profile.email.size() <= 100
+        && profile.preferredBread is list
+        && profile.savedBakeries is list
+        && profile.customLists is list
+        && (!profile.keys().hasAny(['profileImage']) || (profile.profileImage is string && profile.profileImage.size() <= 3000000));
+    }
+
+    // Helper to validate chat session
+    function isValidChatSession(session) {
+      let requiredFields = ['id', 'title', 'messages', 'createdAt', 'updatedAt'];
+      return session.keys().hasAll(requiredFields)
+        && session.id is string
+        && session.title is string
+        && session.title.size() <= 500
+        && session.messages is list
+        && session.messages.size() <= 100;
+    }
+
+    // Helper to validate course session
+    function isValidCourseSession(session) {
+      let requiredFields = ['id', 'theme', 'course', 'createdAt', 'updatedAt'];
+      return session.keys().hasAll(requiredFields)
+        && session.id is string
+        && session.theme is string
+        && session.theme.size() <= 1000
+        && session.course is map;
+    }
+
+    // Helper to validate bakery stats
+    function isValidBakeryStats(stats) {
+      let requiredFields = ['id', 'ratingSum', 'ratingCount', 'averageRating', 'saveCount'];
+      return stats.keys().hasAll(requiredFields)
+        && stats.id is string
+        && stats.ratingSum is number
+        && stats.ratingCount is number
+        && stats.averageRating is number
+        && stats.saveCount is number;
+    }
+
+    // Helper to validate bakery rating
+    function isValidBakeryRating(ratingData) {
+      let requiredFields = ['userId', 'bakeryId', 'rating', 'createdAt'];
+      return ratingData.keys().hasAll(requiredFields)
+        && ratingData.userId is string
+        && (ratingData.userId == request.auth.uid
+            || ratingData.userId.startsWith("kakao-")
+            || ratingData.userId.startsWith("apple-")
+            || ratingData.userId.startsWith("local-")
+            || ratingData.userId.startsWith("guest-"))
+        && ratingData.bakeryId is string
+        && ratingData.rating is number
+        && ratingData.rating >= 1
+        && ratingData.rating <= 5;
+    }
+
+    // User profile access rule
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidProfile(request.resource.data, userId);
+      allow delete: if isOwner(userId);
+
+      // AI Chat History Session rules
+      match /chatSessions/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidChatSession(request.resource.data);
+      }
+
+      // AI Course History Session rules
+      match /courseSessions/{sessionId} {
+        allow read, delete: if isOwner(userId);
+        allow create, update: if isOwner(userId) && isValidCourseSession(request.resource.data);
+      }
+    }
+
+    // Bakery stats rules
+    match /bakeryStats/{bakeryId} {
+      allow read: if true;
+      allow create, update: if true;
+    }
+
+    // Bakery ratings rules
+    match /bakeryRatings/{ratingId} {
+      allow read: if true;
+      allow create, update: if (isAuthenticated()
+                               || request.resource.data.userId.startsWith("kakao-")
+                               || request.resource.data.userId.startsWith("apple-")
+                               || request.resource.data.userId.startsWith("local-")
+                               || request.resource.data.userId.startsWith("guest-"))
+                            && isValidBakeryRating(request.resource.data);
+      allow delete: if isAuthenticated()
+                    || resource.data.userId.startsWith("kakao-")
+                    || resource.data.userId.startsWith("apple-")
+                    || resource.data.userId.startsWith("local-")
+                    || resource.data.userId.startsWith("guest-");
+    }
+  }
+}

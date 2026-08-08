@@ -1,0 +1,10 @@
+{
+  "name": "Remix: Bbang Zip",
+  "description": "AI 기반 베이커리 탐색, 맞춤 빵 추천 및 테마별 빵지순례 코스 가이드 서비스",
+  "requestFramePermissions": [
+    "geolocation"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

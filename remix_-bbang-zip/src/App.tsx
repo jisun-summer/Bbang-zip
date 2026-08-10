@@ -32,7 +32,6 @@ import { supabase } from "./lib/supabase";
 // Component imports
 import AuthModal from "./components/AuthModal";
 import MapTab from "./components/MapTab";
-import MapTabTest from "./components/MapTabTest";
 import AiTab from "./components/AiTab";
 import CommunityTab from "./components/CommunityTab";
 import MyTab from "./components/MyTab";
@@ -42,7 +41,6 @@ import LandingTab from "./components/LandingTab";
 
 export default function App() {
   const [activeTab, setActiveTab] = useState<"landing" | "home" | "map" | "ai" | "community" | "my">("landing");
-  const [useExternalMapTest, setUseExternalMapTest] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [bakeries, setBakeries] = useState<Bakery[]>([]);
   const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
@@ -868,40 +866,21 @@ export default function App() {
             )}
 
             {activeTab === "map" && (
-              useExternalMapTest ? (
-                <MapTabTest
-                  bakeries={bakeries}
-                  courses={courses}
-                  user={user}
-                  onOpenAuth={() => setIsAuthModalOpen(true)}
-                  onToggleBookmark={handleToggleBookmark}
-                  selectedBakeryFromOther={selectedBakeryForMap}
-                  setSelectedBakeryFromOther={setSelectedBakeryForMap}
-                  selectedCourseFromOther={selectedCourseForMap}
-                  setSelectedCourseFromOther={setSelectedCourseForMap}
-                  searchQueryFromOther={searchQueryFromHome}
-                  setSearchQueryFromOther={setSearchQueryFromHome}
-                  onSelectBakery={(b) => setSelectedDetailedBakery(b)}
-                  fetchBakeries={fetchBakeries}
-                  onReturnToOriginalMap={() => setUseExternalMapTest(false)}
-                />
-              ) : (
-                <MapTab 
-                  bakeries={bakeries}
-                  courses={courses}
-                  user={user}
-                  onOpenAuth={() => setIsAuthModalOpen(true)}
-                  onToggleBookmark={handleToggleBookmark}
-                  selectedBakeryFromOther={selectedBakeryForMap}
-                  setSelectedBakeryFromOther={setSelectedBakeryForMap}
-                  selectedCourseFromOther={selectedCourseForMap}
-                  setSelectedCourseFromOther={setSelectedCourseForMap}
-                  searchQueryFromOther={searchQueryFromHome}
-                  setSearchQueryFromOther={setSearchQueryFromHome}
-                  onSelectBakery={(b) => setSelectedDetailedBakery(b)}
-                  fetchBakeries={fetchBakeries}
-                />
-              )
+              <MapTab 
+                bakeries={bakeries}
+                courses={courses}
+                user={user}
+                onOpenAuth={() => setIsAuthModalOpen(true)}
+                onToggleBookmark={handleToggleBookmark}
+                selectedBakeryFromOther={selectedBakeryForMap}
+                setSelectedBakeryFromOther={setSelectedBakeryForMap}
+                selectedCourseFromOther={selectedCourseForMap}
+                setSelectedCourseFromOther={setSelectedCourseForMap}
+                searchQueryFromOther={searchQueryFromHome}
+                setSearchQueryFromOther={setSearchQueryFromHome}
+                onSelectBakery={(b) => setSelectedDetailedBakery(b)}
+                fetchBakeries={fetchBakeries}
+              />
             )}
 
             {/* Keep AiTab mounted but hidden when not active to preserve conversational state */}

@@ -1,0 +1,12 @@
+{
+  "name": "bbangzip-root",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "dev": "npm --prefix remix_-bbang-zip run dev",
+    "build": "npm --prefix remix_-bbang-zip run build",
+    "start": "npm --prefix remix_-bbang-zip run start",
+    "clean": "npm --prefix remix_-bbang-zip run clean",
+    "lint": "npm --prefix remix_-bbang-zip run lint"
+  }
+}

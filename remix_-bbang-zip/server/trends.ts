@@ -7,10 +7,10 @@
  * measure it is using so the UI never presents mentions as search volume.
  */
 import { Router } from "express";
-import { CATEGORIES_LIST } from "../src/data/categories";
-import { adminDb, sleep } from "./catalog";
-import { db } from "./supabase";
-import { BakeryRow, toBakery } from "./bakeries";
+import { CATEGORIES_LIST } from "../src/data/categories.js";
+import { adminDb, sleep } from "./catalog.js";
+import { db } from "./supabase.js";
+import { BakeryRow, toBakery } from "./bakeries.js";
 
 const seoulDate = (d = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(d); // YYYY-MM-DD

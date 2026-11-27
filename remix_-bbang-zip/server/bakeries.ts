@@ -1,9 +1,10 @@
 import { Router } from "express";
-import type { Bakery } from "../src/types";
-import { db } from "./supabase";
-import { CATEGORIES_LIST } from "../src/data/categories";
-import { adminDb, CatalogRow, kakaoBakeries, mergeInto, naverImage, resolvePlace, sleep } from "./catalog";
-import { isRoadQuery, jibunPattern, normalizeQuery, placeStem } from "../src/lib/placeMatch";
+import { waitUntil } from "@vercel/functions";
+import type { Bakery } from "../src/types.js";
+import { db } from "./supabase.js";
+import { CATEGORIES_LIST } from "../src/data/categories.js";
+import { adminDb, CatalogRow, kakaoBakeries, mergeInto, naverImage, resolvePlace, sleep } from "./catalog.js";
+import { isRoadQuery, jibunPattern, normalizeQuery, placeStem } from "../src/lib/placeMatch.js";
 
 export interface BakeryRow {
   id: string;
@@ -48,7 +49,6 @@ export function toBakery(row: BakeryRow): Bakery {
     imageSourceUrl: row.image_source_url ?? undefined,
     kakaoPlaceUrl: row.kakao_place_url ?? undefined,
     homepageUrl: row.homepage_url ?? undefined,
-    naverMapUrl: `https://map.naver.com/p/search/${encodeURIComponent(`${row.name} ${address}`.trim())}`,
     area: row.area ?? undefined,
   };
 }
@@ -159,7 +159,8 @@ async function fillFromKakao(query: string): Promise<number> {
     const { error } = await admin.from("bakeries").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
     if (error) throw error;
     catalogCache = null;
-    void attachImages(rows); // thumbnails arrive in the background
+    // Thumbnails arrive in the background; waitUntil keeps a Vercel Function alive until done
+    waitUntil(attachImages(rows));
   }
   await admin.from("catalog_queries").upsert({ query: key, result_count: rows.length, fetched_at: new Date().toISOString() });
   console.log(`[catalog] filled "${key}" from Kakao: ${rows.length} bakeries`);

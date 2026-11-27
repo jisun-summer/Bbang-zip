@@ -1,25 +1,16 @@
+// Local server: `npm run dev` (Vite middleware) or `npm start` after `npm run build`.
+// On Vercel, api/index.ts serves the same API and Vercel serves the static build.
 import "dotenv/config";
 import express from "express";
-import compression from "compression";
 import path from "path";
-import { bakeriesRouter } from "./bakeries";
-import { aiRouter } from "./ai";
-import { startTrendSnapshots, trendsRouter } from "./trends";
+import { createApp } from "./app.js";
+import { startTrendSnapshots } from "./trends.js";
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === "production";
 
 async function start() {
-  const app = express();
-  app.set("trust proxy", 1); // correct client IPs behind a hosting proxy (rate limiting)
-  app.use(compression());
-  app.use(express.json({ limit: "100kb" }));
-
-  app.get("/api/health", (_req, res) => res.json({ ok: true }));
-  app.use("/api/bakeries", bakeriesRouter);
-  app.use("/api/ai", aiRouter);
-  app.use("/api/trends", trendsRouter);
-  app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
+  const app = createApp();
 
   if (isProd) {
     const distPath = path.join(process.cwd(), "dist");
@@ -33,7 +24,7 @@ async function start() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Bbang Zip server running on http://localhost:${PORT}`);
-    startTrendSnapshots();
+    startTrendSnapshots(); // Vercel uses a daily cron instead
   });
 }
 

@@ -8,3 +8,5 @@ coverage/
 !.env.example
 scripts/output/
 client_secret_*.json
+.vercel
+.vercel-sim/

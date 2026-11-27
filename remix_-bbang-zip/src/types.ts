@@ -35,7 +35,6 @@ export interface Bakery {
   imageSourceUrl?: string;          // 이미지 출처 페이지 (저작권 표시용)
   kakaoPlaceUrl?: string;
   homepageUrl?: string;             // 주로 인스타그램
-  naverMapUrl: string;
   area?: string;
 }
 

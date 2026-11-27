@@ -481,7 +481,7 @@ export default function BakeryDetail({
             <span>전화: {bakery.phone || "정보 없음"}</span>
           </div>
           {[
-            { href: bakery.naverMapUrl, label: "네이버 지도에서 메뉴·영업시간 보기" },
+            { href: `https://map.naver.com/p/search/${encodeURIComponent(`${bakery.name} ${bakery.address}`.trim())}`, label: "네이버 지도에서 메뉴·영업시간 보기" },
             { href: bakery.kakaoPlaceUrl, label: "카카오맵에서 보기" },
             { href: bakery.homepageUrl, label: bakery.homepageUrl?.includes("instagram.com") ? "인스타그램" : "홈페이지" },
           ]

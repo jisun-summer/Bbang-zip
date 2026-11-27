@@ -23,9 +23,10 @@
 - 포인트 컬러 파랑 → 블랙 & 라임 (레이아웃은 그대로)
 - 인기 키워드: 네이버 블로그 언급량 기반 (매일 기록, 2주 후 급상승 순위)
 
-**배포 준비**
-- Render 배포 설정 (`render.yaml`)
+**배포 준비 (Vercel)**
+- API를 Vercel 함수로 실행 (`api/index.ts`, `vercel.json`)
+- 블로그 트렌드 기록: 매일 오전 9시 Vercel Cron이 자동 실행
 
 **남은 일**
-- Render 배포 후 도메인을 카카오·네이버·Supabase·구글 로그인에 등록
+- Vercel 환경변수 입력 후 재배포, 배포 주소를 카카오·Supabase에 등록
 - GA 이벤트 설계

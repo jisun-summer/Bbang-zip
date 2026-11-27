@@ -1,7 +1,7 @@
 import { Router } from "express";
 import { GoogleGenAI, Type } from "@google/genai";
-import { BakeryRow, getBakeriesByIds, searchBakeries } from "./bakeries";
-import { rateLimit } from "./rateLimit";
+import { BakeryRow, getBakeriesByIds, searchBakeries } from "./bakeries.js";
+import { rateLimit } from "./rateLimit.js";
 
 // Gemini free tier. Model can be overridden with GEMINI_MODEL.
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });

@@ -1,20 +1,20 @@
 import React, { useState, useEffect, useRef } from "react";
-import { 
-  Search, 
-  MapPin, 
-  Navigation, 
-  Heart, 
-  Clock, 
-  Store, 
-  Check, 
-  ChevronRight, 
+import {
+  Search,
+  MapPin,
+  Navigation,
+  Heart,
+  Clock,
+  Store,
+  Check,
+  ChevronRight,
   ChevronLeft,
-  Map as MapIcon, 
-  Compass, 
-  Activity, 
-  Car, 
-  Coffee, 
-  ShoppingBag, 
+  Map as MapIcon,
+  Compass,
+  Activity,
+  Car,
+  Coffee,
+  ShoppingBag,
   Sparkles,
   Info,
   X,
@@ -28,15 +28,15 @@ import {
   TrendingUp
 } from "lucide-react";
 import { Bakery, Course, UserProfile } from "../types";
-import { CATEGORIES_LIST } from "../data/bakeries";
+import { CATEGORIES_LIST } from "../data/categories";
 
 export const getDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
   const R = 6371; // km
   const dLat = (lat2 - lat1) * Math.PI / 180;
   const dLng = (lng2 - lng1) * Math.PI / 180;
   const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-            Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
-            Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
   return R * c; // distance in km
 };
@@ -72,6 +72,7 @@ export const getBakeryEmoji = (categories: string[]): string => {
 };
 
 export const getWorkingStatus = (bakery: Bakery) => {
+  if (!bakery.visitInfo) return null; // no hours collected yet
   const now = new Date();
   const days = ["일", "월", "화", "수", "목", "금", "토"];
   const currentDay = days[now.getDay()];
@@ -224,7 +225,7 @@ function MapSearchBar({
               </button>
             ))}
             <div className="p-2 border-t border-hairline flex justify-end">
-              <button 
+              <button
                 onClick={() => setShowAutoComplete(false)}
                 className="text-[10px] text-on-surface-variant hover:text-primary font-bold cursor-pointer"
               >
@@ -278,7 +279,7 @@ function MapSearchBar({
               <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider">
                 검색 결과 ({filteredBakeries.length}개)
               </span>
-              <button 
+              <button
                 onClick={() => {
                   setSearchQuery("");
                   setShowAutoComplete(false);
@@ -301,11 +302,10 @@ function MapSearchBar({
                         panToCoordinates(bakery.latitude, bakery.longitude);
                         setShowAutoComplete(false);
                       }}
-                      className={`flex items-center gap-2.5 p-2 rounded-xl border cursor-pointer transition-all ${
-                        isSelected 
-                          ? "bg-primary/10 border-primary" 
+                      className={`flex items-center gap-2.5 p-2 rounded-xl border cursor-pointer transition-all ${isSelected
+                          ? "bg-primary/10 border-primary"
                           : "bg-surface-container-lowest border-hairline hover:bg-surface-container-low"
-                      }`}
+                        }`}
                     >
                       <div className="w-8 h-8 rounded-lg bg-surface-container-low flex items-center justify-center border border-hairline text-base select-none">
                         {emoji}
@@ -402,32 +402,9 @@ function MapDetailPanel({
   }, [recommendData]);
 
   useEffect(() => {
-    async function fetchNaverRecommend() {
-      try {
-        const res = await fetch("/api/naver-search-recommend");
-        if (res.ok) {
-          const data = await res.json();
-          setRecommendData(data);
-        } else {
-          setRecommendData({
-            keyword: "소금빵",
-            naverCount: 425230,
-            bakeries: bakeries.slice(0, 6)
-          });
-        }
-      } catch (err) {
-        console.warn("Failed to fetch Naver search recommendation, using fallback:", err);
-        setRecommendData({
-          keyword: "소금빵",
-          naverCount: 425230,
-          bakeries: bakeries.slice(0, 6)
-        });
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchNaverRecommend();
+    // The old "trending keyword" block used fabricated search counts; it stays hidden
+    // until it is rebuilt on real data (e.g. Naver DataLab) during the redesign.
+    setLoading(false);
   }, [bakeries]);
 
   return (
@@ -490,11 +467,10 @@ function MapDetailPanel({
                       }}
                       className="flex items-center gap-2.5 p-2 rounded-xl border border-hairline bg-surface-container-lowest hover:bg-slate-50 hover:border-primary/40 cursor-pointer transition-all"
                     >
-                      <span className={`w-5 h-5 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0 ${
-                        bObj.categories.includes("지하철역") || bObj.categories.includes("출발점")
+                      <span className={`w-5 h-5 rounded-full text-white text-[10px] font-black flex items-center justify-center shrink-0 ${bObj.categories.includes("지하철역") || bObj.categories.includes("출발점")
                           ? "bg-blue-600 font-mono"
                           : "bg-[#fc4c02]"
-                      }`}>
+                        }`}>
                         {bObj.categories.includes("지하철역") || bObj.categories.includes("출발점") ? "🚉" : idx + 1}
                       </span>
                       <div className="w-8 h-8 rounded-lg overflow-hidden border border-hairline shrink-0 flex items-center justify-center bg-slate-100">
@@ -538,7 +514,8 @@ function MapDetailPanel({
         const distText = distKm < 1 ? `${Math.round(distKm * 1000)}m` : `${distKm.toFixed(1)}km`;
         const days = ["일", "월", "화", "수", "목", "금", "토"];
         const currentDay = days[new Date().getDay()];
-        const todayHours = selectedBakery.visitInfo.openTime[currentDay] || "영업시간 정보 없음";
+        const todayHours = selectedBakery.visitInfo?.openTime[currentDay];
+        const todayStatus = getWorkingStatus(selectedBakery);
 
         return (
           <div className="flex flex-col gap-3 animate-slide-up">
@@ -557,12 +534,12 @@ function MapDetailPanel({
               {/* Card Main Info */}
               <div className="flex gap-3.5">
                 {/* Thumbnail Image */}
-                <div 
+                <div
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-hairline shrink-0 relative group cursor-pointer shadow-xs"
                   onClick={() => { if (onSelectBakery) onSelectBakery(selectedBakery); }}
                 >
-                  <img 
-                    src={selectedBakery.image} 
+                  <img
+                    src={selectedBakery.image}
                     alt={selectedBakery.name}
                     referrerPolicy="no-referrer"
                     onError={(e) => {
@@ -577,7 +554,7 @@ function MapDetailPanel({
                   <div>
                     {/* Title & Save Bookmark Row */}
                     <div className="flex items-start justify-between gap-2">
-                      <h3 
+                      <h3
                         onClick={() => { if (onSelectBakery) onSelectBakery(selectedBakery); }}
                         className="text-sm sm:text-base font-black text-black hover:text-[#fc4c02] cursor-pointer transition-colors leading-snug break-keep"
                       >
@@ -594,9 +571,9 @@ function MapDetailPanel({
                         className="p-1 hover:bg-slate-100 rounded-full transition-colors cursor-pointer shrink-0"
                         title="찜하기"
                       >
-                        <Bookmark 
-                          size={16} 
-                          fill={user && !user.uid.startsWith("guest-") && user.savedBakeries.includes(selectedBakery.id) ? "#fc4c02" : "none"} 
+                        <Bookmark
+                          size={16}
+                          fill={user && !user.uid.startsWith("guest-") && user.savedBakeries.includes(selectedBakery.id) ? "#fc4c02" : "none"}
                           className={user && !user.uid.startsWith("guest-") && user.savedBakeries.includes(selectedBakery.id) ? "text-[#fc4c02]" : "text-black/40 hover:text-[#fc4c02]"}
                         />
                       </button>
@@ -621,12 +598,14 @@ function MapDetailPanel({
 
                   {/* Close time & Details button */}
                   <div className="flex items-center justify-between gap-2 mt-2 pt-2 border-t border-dashed border-black/10">
-                    <span className={`text-[10px] font-extrabold whitespace-nowrap ${
-                      getWorkingStatus(selectedBakery).text === "영업중" ? "text-emerald-600" : "text-red-500"
-                    }`}>
-                      ● {getWorkingStatus(selectedBakery).text} {todayHours}
-                    </span>
-                    
+                    {todayStatus ? (
+                      <span className={`text-[10px] font-extrabold whitespace-nowrap ${todayStatus.text === "영업중" ? "text-emerald-600" : "text-red-500"}`}>
+                        ● {todayStatus.text} {todayHours}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] font-bold text-on-surface-variant whitespace-nowrap">영업시간은 상세에서 확인</span>
+                    )}
+
                     <button
                       onClick={() => {
                         if (onSelectBakery) onSelectBakery(selectedBakery);
@@ -649,14 +628,14 @@ function MapDetailPanel({
                   <div className="flex flex-col sm:flex-row gap-2">
                     {selectedBakery.representativeMenu.slice(0, 2).map((m) => (
                       <div key={m.id} className="flex-1 flex items-center gap-2 bg-white p-2 rounded-xl border border-black/5 shadow-3xs min-w-0">
-                        <img 
-                          src={m.image} 
-                          alt={m.name} 
-                          referrerPolicy="no-referrer" 
+                        <img
+                          src={m.image}
+                          alt={m.name}
+                          referrerPolicy="no-referrer"
                           onError={(e) => {
                             e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
                           }}
-                          className="w-10 h-10 object-cover rounded-lg border border-black/5 shrink-0" 
+                          className="w-10 h-10 object-cover rounded-lg border border-black/5 shrink-0"
                         />
                         <div className="min-w-0 flex-1">
                           <span className="font-extrabold text-[10px] text-black block truncate">{m.name}</span>
@@ -673,7 +652,7 @@ function MapDetailPanel({
               </div>
 
               <div className="flex justify-end pt-1 border-t border-hairline mt-1">
-                <button 
+                <button
                   onClick={() => setSelectedBakery(null)}
                   className="text-xs font-black text-black/40 hover:text-red-500 cursor-pointer px-2 py-1 transition-colors"
                 >
@@ -806,7 +785,7 @@ function MapDetailPanel({
                   </button>
                 )}
 
-                <div 
+                <div
                   ref={trendScrollRef}
                   onScroll={handleTrendScroll}
                   className="w-full flex gap-2.5 overflow-x-auto pb-1.5 snap-x no-scrollbar scroll-smooth px-3.5"
@@ -814,7 +793,7 @@ function MapDetailPanel({
                   {recommendData.bakeries.map((bakery: Bakery) => {
                     const hasSaved = user?.savedBakeries.includes(bakery.id);
                     const emoji = getBakeryEmoji(bakery.categories);
-                    
+
                     return (
                       <div
                         key={bakery.id}
@@ -836,7 +815,7 @@ function MapDetailPanel({
                             className="w-full h-full object-cover"
                           />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
-                          
+
                           {/* Heart Bookmark */}
                           <button
                             onClick={(e) => {
@@ -1035,41 +1014,6 @@ export default function MapTab(props: MapTabProps) {
   const [mapCenter, setMapCenter] = useState({ lat: 37.5555, lng: 126.9030 });
   const [mapZoom, setMapZoom] = useState(12);
 
-  // Dynamically discover and fetch Kakao registered bakeries around the center coordinates of the map!
-  useEffect(() => {
-    const delayDebounce = setTimeout(async () => {
-      if (!mapCenter.lat || !mapCenter.lng) return;
-      try {
-        console.log(`[Discover Coords] Discovering bakeries around center Lat: ${mapCenter.lat}, Lng: ${mapCenter.lng}`);
-        const response = await fetch("/api/bakeries/discover", {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json"
-          },
-          body: JSON.stringify({
-            lat: mapCenter.lat,
-            lng: mapCenter.lng,
-            radius: 5000 // 5km search radius
-          })
-        });
-        
-        if (response.ok) {
-          const data = await response.json();
-          if (data.newlyAddedCount > 0) {
-            console.log(`[Discover Coords] Successfully discovered & registered ${data.newlyAddedCount} new bakeries around map view.`);
-            if (props.fetchBakeries) {
-              await props.fetchBakeries();
-            }
-          }
-        }
-      } catch (err) {
-        console.warn("Failed to discover bakeries dynamically around map center:", err);
-      }
-    }, 800); // 800ms debounce to prevent API thrashing
-
-    return () => clearTimeout(delayDebounce);
-  }, [mapCenter.lat, mapCenter.lng, props.fetchBakeries]);
-
   // Real GPS Geolocation States
   const [userLat, setUserLat] = useState(37.5555);
   const [userLng, setUserLng] = useState(126.9030);
@@ -1160,75 +1104,10 @@ export default function MapTab(props: MapTabProps) {
     setMapCenter({ lat: targetLat, lng: targetLng });
   };
 
-  // Naver Keyword/Address Search & Automatic registration
-  const searchKakaoPlaces = (query: string) => {
-    if (!window.naver || !window.naver.maps || !query.trim()) return;
-
-    const searchQueryStr = query.endsWith("빵집") || query.endsWith("베이커리") ? query : `${query} 빵집`;
-
-    // Naver Geocoder / Service fallback
-    if (window.naver.maps.Service && window.naver.maps.Service.geocode) {
-      window.naver.maps.Service.geocode({ query: searchQueryStr }, async (status: any, response: any) => {
-        if (status === window.naver.maps.Service.Status.OK && response.v2 && response.v2.addresses.length > 0) {
-          const addresses = response.v2.addresses;
-          const formatted = addresses.map((addr: any, idx: number) => {
-            let mainImage = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-            const searchBread = query.trim();
-            const targetBread = ["소금빵", "크루아상", "식빵", "베이글", "타르트", "단팥빵", "케이크", "스콘"].find(b => searchBread.includes(b)) || "소금빵";
-
-            return {
-              id: `naver-${idx}-${Date.now()}`,
-              name: addr.roadAddress || addr.jibunAddress || searchQueryStr,
-              description: `${searchQueryStr} 베이커리 맛집입니다.`,
-              latitude: parseFloat(addr.y),
-              longitude: parseFloat(addr.x),
-              address: addr.roadAddress || addr.jibunAddress,
-              phone: "전화번호 정보 없음",
-              rating: 4.5 + (Math.floor(Math.random() * 5) / 10),
-              image: mainImage,
-              categories: [targetBread, "베이커리"],
-              representativeMenu: [
-                {
-                  id: `menu-naver-${idx}-1`,
-                  name: `시그니처 ${targetBread}`,
-                  price: 3800,
-                  image: "https://images.unsplash.com/photo-1549931319-a545dcf3bc73?w=400&auto=format&fit=crop&q=80",
-                  reason: "매일 직접 구워내는 베이커리 시그니처 메뉴입니다.",
-                  reasonLabel: "대표 시그니처"
-                }
-              ],
-              visitInfo: {
-                openTime: { "월": "09:00 - 21:00", "화": "09:00 - 21:00", "수": "09:00 - 21:00", "목": "09:00 - 21:00", "금": "09:00 - 21:00", "토": "09:00 - 21:00", "일": "09:00 - 21:00" },
-                hasDineIn: true,
-                hasTakeout: true,
-                hasCoolPack: false,
-                hasParking: false
-              }
-            };
-          });
-
-          try {
-            const res = await fetch("/api/bakeries/register", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(formatted)
-            });
-            if (res.ok && props.fetchBakeries) {
-              await props.fetchBakeries();
-            }
-          } catch (e) {
-            console.warn("Failed to register Naver Places bakeries:", e);
-          }
-        }
-      });
-    }
-  };
-
   // Debounce search query changes
   useEffect(() => {
     if (searchQuery.trim()) {
       const handler = setTimeout(() => {
-        searchKakaoPlaces(searchQuery);
         triggerSearch(searchQuery);
       }, 600);
       return () => clearTimeout(handler);
@@ -1258,7 +1137,7 @@ export default function MapTab(props: MapTabProps) {
       const course = props.selectedCourseFromOther;
       setSelectedCourse(course);
       setSelectedBakery(null);
-      
+
       const courseBakeries = course.bakeryIds
         .map(id => props.bakeries.find(x => x.id === id))
         .filter((b): b is Bakery => b !== undefined);
@@ -1409,7 +1288,7 @@ export default function MapTab(props: MapTabProps) {
 
     if (isOpenNowFilter) {
       const statusObj = getWorkingStatus(bakery);
-      if (statusObj.text !== "영업중") return false;
+      if (statusObj?.text !== "영업중") return false;
     }
 
     return true;
@@ -1417,15 +1296,15 @@ export default function MapTab(props: MapTabProps) {
 
   const finalFilteredBakeries = selectedCourse
     ? selectedCourse.bakeryIds
-        .map(id => props.bakeries.find(b => b.id === id))
-        .filter((b): b is Bakery => b !== undefined)
+      .map(id => props.bakeries.find(b => b.id === id))
+      .filter((b): b is Bakery => b !== undefined)
     : isDistanceFilter
-    ? [...filteredBakeries].sort((a, b) => {
+      ? [...filteredBakeries].sort((a, b) => {
         const distA = getDistance(userLat, userLng, a.latitude, a.longitude);
         const distB = getDistance(userLat, userLng, b.latitude, b.longitude);
         return distA - distB;
       })
-    : filteredBakeries;
+      : filteredBakeries;
 
   const toggleCategory = (cat: string) => {
     if (selectedCategories.includes(cat)) {
@@ -1445,7 +1324,7 @@ export default function MapTab(props: MapTabProps) {
       const updated = [...selectedCategories, cat];
       setSelectedCategories(updated);
       triggerSearch(cat);
-      
+
       const filtered = props.bakeries.filter(b => updated.every(c => b.categories.includes(c)));
       const sorted = [...filtered].sort((a, b) => b.bookmarkCount - a.bookmarkCount);
       setActiveList({
@@ -1566,23 +1445,20 @@ export default function MapTab(props: MapTabProps) {
                 ${courseStepNum > 0 ? `[${courseStepNum}] ` : ''}${bakery.name}
               </div>
             ` : `
-              <div class="flex items-center justify-center w-9 h-9 rounded-full shadow-md border relative ${
-                isInCourse 
-                  ? isTransitStation ? "bg-blue-600 border-white text-white scale-110 z-30" : "bg-[#fc4c02] border-white text-white scale-105 z-25" 
-                  : "bg-white border-choco-brown/30 text-choco-brown"
-              }">
+              <div class="flex items-center justify-center w-9 h-9 rounded-full shadow-md border relative ${isInCourse
+          ? isTransitStation ? "bg-blue-600 border-white text-white scale-110 z-30" : "bg-[#fc4c02] border-white text-white scale-105 z-25"
+          : "bg-white border-choco-brown/30 text-choco-brown"
+        }">
                 ${isInCourse ? `
                   <span class="text-xs font-black select-none leading-none">${isTransitStation ? "🚉" : courseStepNum}</span>
                 ` : `
                   <span class="text-base select-none leading-none">${emoji}</span>
                 `}
               </div>
-              <div class="w-2 h-2 -mt-1 rotate-45 border-r border-b ${
-                isInCourse ? (isTransitStation ? "bg-blue-600 border-white" : "bg-[#fc4c02] border-white") : "bg-white border-choco-brown/30"
-              }"></div>
-              <div class="mt-1 px-2 py-0.5 rounded-md text-[9px] font-black shadow-md whitespace-nowrap border ${
-                isInCourse ? "bg-white text-[#fc4c02] border-[#fc4c02]" : "bg-white text-choco-brown border-choco-brown/20"
-              } max-w-[130px] truncate">
+              <div class="w-2 h-2 -mt-1 rotate-45 border-r border-b ${isInCourse ? (isTransitStation ? "bg-blue-600 border-white" : "bg-[#fc4c02] border-white") : "bg-white border-choco-brown/30"
+        }"></div>
+              <div class="mt-1 px-2 py-0.5 rounded-md text-[9px] font-black shadow-md whitespace-nowrap border ${isInCourse ? "bg-white text-[#fc4c02] border-[#fc4c02]" : "bg-white text-choco-brown border-choco-brown/20"
+        } max-w-[130px] truncate">
                 ${courseStepNum > 0 ? `[${courseStepNum}] ` : ''}${bakery.name}
               </div>
             `}
@@ -1744,17 +1620,16 @@ export default function MapTab(props: MapTabProps) {
       />
 
       {/* Map Viewport & Regional Jumps Combined Container */}
-      <div 
-        className={`w-full bg-[#f5f3f0] border border-choco-brown/10 rounded-3xl overflow-hidden relative flex flex-col shadow-sm transition-all duration-300 lg:col-start-2 lg:row-start-1 lg:row-span-2 order-2 lg:order-none ${
-          selectedBakery 
-            ? "h-[280px] lg:h-full shrink-0" 
+      <div
+        className={`w-full bg-[#f5f3f0] border border-choco-brown/10 rounded-3xl overflow-hidden relative flex flex-col shadow-sm transition-all duration-300 lg:col-start-2 lg:row-start-1 lg:row-span-2 order-2 lg:order-none ${selectedBakery
+            ? "h-[280px] lg:h-full shrink-0"
             : "h-[380px] lg:h-full shrink-0"
-        }`}
+          }`}
       >
         {/* Category Filters Overlaid Top */}
         <div className="absolute top-4 left-4 right-4 z-40 flex items-center pointer-events-none">
           {canScrollLeft && (
-            <button 
+            <button
               onClick={() => scrollCategory("left")}
               className="absolute -left-1 z-50 pointer-events-auto shrink-0 w-6 h-6 rounded-full bg-white/95 backdrop-blur-xs border border-choco-brown/15 shadow-md flex items-center justify-center text-choco-brown hover:bg-gray-100 transition-all active:scale-90 cursor-pointer"
               title="왼쪽 카테고리 더보기"
@@ -1763,7 +1638,7 @@ export default function MapTab(props: MapTabProps) {
             </button>
           )}
 
-          <div 
+          <div
             ref={categoryScrollRef}
             className="grow flex gap-1.5 overflow-x-auto pb-1 px-5 pointer-events-auto snap-x max-w-full no-scrollbar scroll-smooth"
             onScroll={updateScrollButtons}
@@ -1775,11 +1650,10 @@ export default function MapTab(props: MapTabProps) {
                 <button
                   key={cat}
                   onClick={() => toggleCategory(cat)}
-                  className={`snap-start shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${
-                    selected 
-                      ? "bg-primary text-white border-primary scale-105" 
+                  className={`snap-start shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${selected
+                      ? "bg-primary text-white border-primary scale-105"
                       : "bg-white/95 backdrop-blur-xs text-choco-brown border-choco-brown/10 hover:bg-surface-variant/20"
-                  }`}
+                    }`}
                 >
                   <span className="text-sm select-none">{emoji}</span>
                   <span>{cat}</span>
@@ -1789,7 +1663,7 @@ export default function MapTab(props: MapTabProps) {
           </div>
 
           {canScrollRight && (
-            <button 
+            <button
               onClick={() => scrollCategory("right")}
               className="absolute -right-1 z-50 pointer-events-auto shrink-0 w-6 h-6 rounded-full bg-white/95 backdrop-blur-xs border border-choco-brown/15 shadow-md flex items-center justify-center text-choco-brown hover:bg-gray-100 transition-all active:scale-90 cursor-pointer"
               title="오른쪽 카테고리 더보기"
@@ -1806,7 +1680,7 @@ export default function MapTab(props: MapTabProps) {
             <div className="w-1.5 h-1.5 bg-[#fc4c02] rounded-full" />
           </div>
           <span className="text-[10px] font-black text-choco-brown whitespace-nowrap">실시간 GPS 활성화</span>
-          <button 
+          <button
             onClick={triggerRealGPS}
             className="ml-1 px-1.5 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary text-[9px] font-bold rounded-md cursor-pointer transition-colors"
             title="현재 내 위치로 이동"
@@ -1821,7 +1695,7 @@ export default function MapTab(props: MapTabProps) {
               <Info size={12} className="shrink-0 text-amber-600" />
               <span>{googleMapErrorMsg}</span>
             </div>
-            <button 
+            <button
               onClick={() => setGoogleMapErrorMsg("")}
               className="text-amber-800 hover:text-amber-950 font-bold p-1 cursor-pointer"
             >
@@ -1839,7 +1713,7 @@ export default function MapTab(props: MapTabProps) {
 
         {/* Custom Map Canvas Container */}
         <div className="grow relative overflow-hidden h-full w-full bg-[#eef1ed]">
-          <div 
+          <div
             ref={mapContainerRef}
             className="absolute inset-0 w-full h-full"
             id="kakao-map"
@@ -1857,7 +1731,7 @@ export default function MapTab(props: MapTabProps) {
                     <HelpCircle size={18} className="shrink-0" />
                     <h3 className="text-xs font-bold">카카오 지도 로드가 지연되고 있습니다</h3>
                   </div>
-                  
+
                   <p className="text-[10px] text-choco-brown/70 leading-normal break-keep">
                     카카오 지도가 표시되지 않는 경우, 카카오 개발자 센터의 도메인 설정 또는 프리뷰 환경의 프레임 제한일 가능성이 높습니다. 아래 조치법을 시도해 보세요:
                   </p>
@@ -1880,7 +1754,7 @@ export default function MapTab(props: MapTabProps) {
                         <span>새 탭으로 열기 (iframe 제한)</span>
                       </div>
                       <p className="text-[9px] pl-4.5 leading-normal text-choco-brown/80">
-                        임베디드 프리뷰 창(iframe) 내부에서는 카카오 API 보안 제한으로 작동이 차단될 수 있습니다. 
+                        임베디드 프리뷰 창(iframe) 내부에서는 카카오 API 보안 제한으로 작동이 차단될 수 있습니다.
                         상단 우측의 <strong>'새 탭으로 열기'</strong> 아이콘을 눌러 새 탭에서 실행하면 바로 해결됩니다!
                       </p>
                     </div>
@@ -1921,21 +1795,21 @@ export default function MapTab(props: MapTabProps) {
 
         {/* Map Interface Tools Overlay */}
         <div className={`absolute flex flex-col gap-2 z-40 transition-all duration-300 ${selectedCourse ? "bottom-36 right-4" : "bottom-4 right-4"}`}>
-          <button 
+          <button
             onClick={() => setMapZoom(prev => Math.min(prev + 1, 18))}
             className="w-9 h-9 bg-white/95 backdrop-blur-xs border border-choco-brown/15 hover:bg-gray-100 rounded-lg flex items-center justify-center font-display font-bold text-lg text-choco-brown shadow-xs cursor-pointer"
             title="지도 확대"
           >
             +
           </button>
-          <button 
+          <button
             onClick={() => setMapZoom(prev => Math.max(prev - 1, 12))}
             className="w-9 h-9 bg-white/95 backdrop-blur-xs border border-choco-brown/15 hover:bg-gray-100 rounded-lg flex items-center justify-center font-display font-bold text-lg text-choco-brown shadow-xs cursor-pointer"
             title="지도 축소"
           >
             −
           </button>
-          <button 
+          <button
             onClick={triggerRealGPS}
             className="w-9 h-9 bg-white/95 backdrop-blur-xs border border-choco-brown/15 hover:bg-primary/10 hover:text-primary rounded-lg flex items-center justify-center text-choco-brown shadow-xs cursor-pointer transition-colors"
             title="내 접속 위치로 이동 (반경 3km)"
@@ -1954,7 +1828,7 @@ export default function MapTab(props: MapTabProps) {
                 </span>
                 <span className="text-xs font-bold text-on-surface">순례 경로: {selectedCourse.title} ({selectedCourse.bakeryIds.length}개)</span>
               </div>
-              <button 
+              <button
                 onClick={() => setSelectedCourse(null)}
                 className="p-1 hover:bg-slate-100 rounded-full transition-colors text-on-surface-variant cursor-pointer"
                 title="경로 닫기"
@@ -1962,7 +1836,7 @@ export default function MapTab(props: MapTabProps) {
                 <X size={14} />
               </button>
             </div>
-            
+
             <div className="relative w-full flex items-center">
               {showCourseLeft && (
                 <button
@@ -1974,7 +1848,7 @@ export default function MapTab(props: MapTabProps) {
                 </button>
               )}
 
-              <div 
+              <div
                 ref={courseWaypointsScrollRef}
                 onScroll={handleCourseScroll}
                 className="w-full flex gap-3 overflow-x-auto pb-1 snap-x no-scrollbar scroll-smooth px-8 sm:px-10"
@@ -1984,7 +1858,7 @@ export default function MapTab(props: MapTabProps) {
                   if (!b) return null;
                   const isSelected = selectedBakery?.id === b.id;
                   const emoji = getBakeryEmoji(b.categories);
-                  
+
                   return (
                     <div
                       key={b.id}
@@ -1992,11 +1866,10 @@ export default function MapTab(props: MapTabProps) {
                         setSelectedBakery(b);
                         panToCoordinates(b.latitude, b.longitude);
                       }}
-                      className={`flex items-center gap-2.5 p-2 rounded-xl border shrink-0 w-[180px] snap-start cursor-pointer transition-all ${
-                        isSelected 
-                          ? "bg-primary/10 border-primary shadow-xs scale-[1.02]" 
+                      className={`flex items-center gap-2.5 p-2 rounded-xl border shrink-0 w-[180px] snap-start cursor-pointer transition-all ${isSelected
+                          ? "bg-primary/10 border-primary shadow-xs scale-[1.02]"
                           : "bg-white border-hairline hover:bg-surface-container-low"
-                      }`}
+                        }`}
                     >
                       {/* Index badge & Emoji */}
                       <div className="relative shrink-0 w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center font-bold text-xs border border-hairline">
@@ -2005,7 +1878,7 @@ export default function MapTab(props: MapTabProps) {
                         </span>
                         <span className="text-lg select-none">{emoji}</span>
                       </div>
-                      
+
                       <div className="min-w-0 flex-1">
                         <h5 className="text-[11px] font-extrabold text-on-surface truncate">{b.name}</h5>
                         <p className="text-[9px] text-on-surface-variant truncate font-medium mt-0.5">

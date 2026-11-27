@@ -254,33 +254,9 @@ export default function HomeTab({
 
   // Fetch the Naver search recommendation from backend on mount
   useEffect(() => {
-    async function fetchNaverRecommend() {
-      try {
-        const res = await fetch("/api/naver-search-recommend");
-        if (res.ok) {
-          const data = await res.json();
-          setRecommendData(data);
-        } else {
-          // Local fallback in case backend endpoint is not loaded yet
-          setRecommendData({
-            keyword: "소금빵",
-            naverCount: 425230,
-            bakeries: bakeries.slice(0, 6)
-          });
-        }
-      } catch (err) {
-        console.warn("Failed to fetch Naver search recommendation, using fallback:", err);
-        setRecommendData({
-          keyword: "소금빵",
-          naverCount: 425230,
-          bakeries: bakeries.slice(0, 6)
-        });
-      } finally {
-        setLoading(false);
-      }
-    }
-
-    fetchNaverRecommend();
+    // The old "trending keyword" block used fabricated search counts; it stays hidden
+    // until it is rebuilt on real data (e.g. Naver DataLab) during the redesign.
+    setLoading(false);
   }, [bakeries]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {

@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { X, Mail, Lock, User, Check } from "lucide-react";
 import { UserProfile } from "../types";
-import { CATEGORIES_LIST } from "../data/bakeries";
+import { CATEGORIES_LIST } from "../data/categories";
 import { supabase } from "../lib/supabase";
 import TermsDetail from "./TermsDetail";
 import PrivacyDetail from "./PrivacyDetail";

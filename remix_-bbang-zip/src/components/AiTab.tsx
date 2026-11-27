@@ -364,7 +364,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
     setChatLoading(true);
 
     try {
-      const response = await fetch("/api/gemini/recommend", {
+      const response = await fetch("/api/ai/recommend", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -465,7 +465,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
     setCourseError("");
 
     try {
-      const response = await fetch("/api/gemini/course", {
+      const response = await fetch("/api/ai/course", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

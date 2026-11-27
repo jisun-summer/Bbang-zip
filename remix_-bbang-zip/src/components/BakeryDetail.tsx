@@ -99,45 +99,11 @@ export default function BakeryDetail({
   };
   
   const [showAllHours, setShowAllHours] = useState(false);
-  const [kakaoPhotos, setKakaoPhotos] = useState<string[]>([]);
-  const [kakaoDetails, setKakaoDetails] = useState<{
-    phone?: string;
-    rating?: number;
-    ratingCount?: number;
-    website?: string;
-    openingHours?: string[];
-    reviews?: { author: string; rating: number; text: string; time: string }[];
-  } | null>(null);
-  const [loadingPhotos, setLoadingPhotos] = useState(false);
-
-  useEffect(() => {
-    let active = true;
-    const fetchDetails = async () => {
-      setLoadingPhotos(true);
-      try {
-        const res = await fetch(`/api/bakeries/${bakery.id}/kakao-details`);
-        if (res.ok && active) {
-          const data = await res.json();
-          if (data.photos && data.photos.length > 0) {
-            setKakaoPhotos(data.photos);
-          }
-          setKakaoDetails(data);
-        }
-      } catch (err) {
-        console.error("Failed to fetch Kakao Local details", err);
-      } finally {
-        if (active) setLoadingPhotos(false);
-      }
-    };
-
-    fetchDetails();
-    return () => {
-      active = false;
-    };
-  }, [bakery.id]);
-
+  const [imageFailed, setImageFailed] = useState(false);
+  useEffect(() => setImageFailed(false), [bakery.id]);
   // Business Hours status computer
   const getWorkingStatus = () => {
+    if (!bakery.visitInfo) return null;
     const now = new Date();
     const days = ["일", "월", "화", "수", "목", "금", "토"];
     const currentDay = days[now.getDay()];
@@ -209,15 +175,29 @@ export default function BakeryDetail({
           />
         </button>
 
-        <img 
-          src={bakery.image} 
-          alt={bakery.name}
-          referrerPolicy="no-referrer"
-          onError={(e) => {
-            e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-          }}
-          className="w-full h-full object-cover"
-        />
+        {bakery.image && !imageFailed ? (
+          <img
+            src={bakery.image}
+            alt={bakery.name}
+            referrerPolicy="no-referrer"
+            onError={() => setImageFailed(true)}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full bg-surface-container-low flex items-center justify-center text-on-surface-variant text-xs font-bold">
+            아직 등록된 사진이 없어요
+          </div>
+        )}
+        {bakery.image && !imageFailed && bakery.imageSourceUrl && (
+          <a
+            href={bakery.imageSourceUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="absolute top-4 left-4 z-20 text-[10px] font-bold text-white/90 bg-black/40 hover:bg-black/60 px-2 py-1 rounded-full"
+          >
+            사진 출처
+          </a>
+        )}
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent flex items-end p-6">
           <div className="w-full space-y-2">
             <div className="flex flex-wrap items-center gap-2">
@@ -226,11 +206,13 @@ export default function BakeryDetail({
                   #{cat}
                 </span>
               ))}
-              <span className="text-[11px] font-mono font-bold text-white bg-secondary px-2.5 py-0.5 rounded-full flex items-center gap-1">
-                <Star size={11} className="fill-yellow-400 text-yellow-400" />
-                <span>{bakery.rating.toFixed(1)}</span>
-                <span className="opacity-80 text-[9px] font-sans">({bakery.ratingCount || 0}명 평가)</span>
-              </span>
+              {(bakery.ratingCount ?? 0) > 0 && (
+                <span className="text-[11px] font-mono font-bold text-white bg-secondary px-2.5 py-0.5 rounded-full flex items-center gap-1">
+                  <Star size={11} className="fill-yellow-400 text-yellow-400" />
+                  <span>{bakery.rating.toFixed(1)}</span>
+                  <span className="opacity-80 text-[9px] font-sans">({bakery.ratingCount}명 평가)</span>
+                </span>
+              )}
             </div>
             <h1 className="text-xl sm:text-2xl font-display font-extrabold text-white flex items-center gap-2">
               <span>{emoji}</span>
@@ -244,7 +226,8 @@ export default function BakeryDetail({
         </div>
       </div>
 
-      {/* 2. 영업 일정 (영업 일정 위치 수정 > 베이커리 대표이미지 하단으로 위치 이동) */}
+      {/* 2. 영업 일정 — only when real hours exist */}
+      {bakery.visitInfo && status && (
       <div className="bg-white border border-hairline rounded-3xl p-5 shadow-xs space-y-3">
         <div className="flex items-center justify-between pb-2 border-b border-hairline">
           <span className="text-xs font-bold text-on-surface flex items-center gap-1.5">
@@ -300,7 +283,10 @@ export default function BakeryDetail({
         )}
       </div>
 
-      {/* 3. 매장 편의시설 (매장 편의시설 위치 수정 > 베이커리 대표이미지 하단으로 위치 이동, 영업 일정 하단으로 들어갈 수 있도록 함) */}
+      )}
+
+      {/* 3. 매장 편의시설 — only when known */}
+      {bakery.visitInfo && (
       <div className="bg-white border border-hairline rounded-3xl p-5 shadow-xs space-y-3">
         <h3 className="text-xs font-bold text-on-surface flex items-center gap-1.5 pb-1 border-b border-hairline">
           <Store size={14} className="text-on-surface-variant" />
@@ -330,8 +316,10 @@ export default function BakeryDetail({
           </div>
         </div>
       </div>
+      )}
 
-      {/* 4. 대표 시그니처 메뉴 */}
+      {/* 4. 대표 메뉴 — only when known */}
+      {bakery.representativeMenu.length > 0 && (
       <div className="space-y-3">
         <h3 className="text-xs font-mono font-bold text-on-surface-variant uppercase tracking-wider pl-1">대표 시그니처 메뉴 ({bakery.representativeMenu.length}종)</h3>
         <div className="space-y-3">
@@ -367,6 +355,7 @@ export default function BakeryDetail({
           ))}
         </div>
       </div>
+      )}
 
       {/* 4.5. 단골 별점 평가 (방문자 별점 기능) */}
       <div className="bg-white border border-hairline rounded-3xl p-5 shadow-xs space-y-4">
@@ -384,7 +373,7 @@ export default function BakeryDetail({
           {/* Average Rating Display */}
           <div className="text-center space-y-1 shrink-0">
             <div className="text-4xl font-display font-extrabold text-primary">
-              {bakery.rating.toFixed(1)}
+              {(bakery.ratingCount ?? 0) > 0 ? bakery.rating.toFixed(1) : "-"}
             </div>
             <div className="flex justify-center gap-0.5">
               {[1, 2, 3, 4, 5].map((star) => (
@@ -396,7 +385,7 @@ export default function BakeryDetail({
               ))}
             </div>
             <p className="text-[10px] text-on-surface-variant font-bold">
-              참여 {bakery.ratingCount || 0}명 · 찜 {bakery.bookmarkCount}회
+              {(bakery.ratingCount ?? 0) > 0 ? `평가 ${bakery.ratingCount}명` : "아직 평가가 없어요"} · 찜 {bakery.bookmarkCount}회
             </p>
           </div>
 
@@ -428,11 +417,11 @@ export default function BakeryDetail({
             </div>
             <p className="text-[9px] text-slate-400 font-bold min-h-[12px]">
               {hoverRating > 0 ? (
-                ["별로예요 😢", "그저 그래요 😐", "괜찮아요 🙂", "추천해요! 😄", "인생 최고의 빵집! 😍"][hoverRating - 1]
+                ["별로예요", "그저 그래요", "괜찮아요", "추천해요", "최고예요"][hoverRating - 1]
               ) : userRating > 0 ? (
                 "이미 별점을 남기셨습니다 (클릭하여 수정)"
               ) : (
-                "방문 경험이 있다면 별점을 꾹 눌러주세요!"
+                "다녀오셨다면 별점을 남겨 주세요"
               )}
             </p>
           </div>
@@ -489,21 +478,27 @@ export default function BakeryDetail({
         <div className="bg-white border border-hairline rounded-2xl p-4 shadow-xs flex flex-col justify-center gap-2 text-xs font-bold text-on-surface-variant">
           <div className="flex items-center gap-2">
             <Phone size={13} className="text-primary" />
-            <span>전화: {kakaoDetails?.phone || bakery.phone || "정보 없음"}</span>
+            <span>전화: {bakery.phone || "정보 없음"}</span>
           </div>
-          {kakaoDetails?.website && (
-            <div className="flex items-center gap-2 pt-1.5 border-t border-hairline">
-              <Compass size={13} className="text-primary" />
-              <a 
-                href={kakaoDetails.website} 
-                target="_blank" 
-                rel="noopener noreferrer"
-                className="text-primary hover:underline font-extrabold truncate flex-1"
-              >
-                카카오맵에서 자세히 보기
-              </a>
-            </div>
-          )}
+          {[
+            { href: bakery.naverMapUrl, label: "네이버 지도에서 메뉴·영업시간 보기" },
+            { href: bakery.kakaoPlaceUrl, label: "카카오맵에서 보기" },
+            { href: bakery.homepageUrl, label: bakery.homepageUrl?.includes("instagram.com") ? "인스타그램" : "홈페이지" },
+          ]
+            .filter((l): l is { href: string; label: string } => !!l.href)
+            .map((l) => (
+              <div key={l.label} className="flex items-center gap-2 pt-1.5 border-t border-hairline">
+                <Compass size={13} className="text-primary" />
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-primary hover:underline font-extrabold truncate flex-1"
+                >
+                  {l.label}
+                </a>
+              </div>
+            ))}
         </div>
       </div>
 

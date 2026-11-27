@@ -35,7 +35,6 @@ import {
   upsertRating
 } from "./lib/db";
 import { Bakery, Course, UserProfile, CustomList } from "./types";
-import { INITIAL_BAKERIES, INITIAL_COURSES } from "./data/bakeries";
 import { supabase } from "./lib/supabase";
 
 // Component imports
@@ -52,7 +51,7 @@ export default function App() {
   const [activeTab, setActiveTab] = useState<"landing" | "home" | "map" | "ai" | "community" | "my">("landing");
   const [user, setUser] = useState<UserProfile | null>(null);
   const [bakeries, setBakeries] = useState<Bakery[]>([]);
-  const [courses, setCourses] = useState<Course[]>(INITIAL_COURSES);
+  const [courses, setCourses] = useState<Course[]>([]);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   
   // Depth detail subpage state
@@ -94,30 +93,27 @@ export default function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Merge community stats (ratings / saves) from Supabase onto the bakery data.
-  // The seed rating counts as BASELINE_VOTES votes so one rating doesn't swing the average.
-  const BASELINE_VOTES = 10;
+  // Ratings and save counts come only from real users (Supabase bakery_stats)
   const applyStats = (list: Bakery[], stats: Record<string, BakeryStats>) =>
     list.map((b) => {
       const s = stats[b.id];
-      if (!s) return { ...b, ratingCount: BASELINE_VOTES };
-      const count = BASELINE_VOTES + s.ratingCount;
+      if (!s) return b;
       return {
         ...b,
-        rating: parseFloat(((b.rating * BASELINE_VOTES + s.ratingSum) / count).toFixed(1)),
-        ratingCount: count,
-        bookmarkCount: b.bookmarkCount + s.saveCount
+        rating: s.ratingCount > 0 ? parseFloat((s.ratingSum / s.ratingCount).toFixed(1)) : 0,
+        ratingCount: s.ratingCount,
+        bookmarkCount: s.saveCount
       };
     });
 
   const fetchBakeries = async (query?: string) => {
-    let list: Bakery[] = INITIAL_BAKERIES;
+    let list: Bakery[] = [];
     try {
       const url = query ? `/api/bakeries?search=${encodeURIComponent(query)}` : "/api/bakeries";
       const res = await fetch(url);
       if (res.ok) list = await res.json();
     } catch (err) {
-      console.warn("Backend API not reachable, falling back to local dataset:", err);
+      console.warn("Failed to load bakeries:", err);
     }
     setBakeries(list);
 

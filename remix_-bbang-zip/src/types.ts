@@ -27,10 +27,15 @@ export interface Bakery {
   bookmarkCount: number;
   ratingCount?: number; // 서비스 사용자의 별점 참여 수
   categories: string[]; // 대표 빵 종류 (예: ['소금빵', '크루아상'])
-  representativeMenu: MenuItem[];
-  fullMenu?: MenuItem[]; // 대표 메뉴 외의 구글 지도 기반 전체 메뉴
-  visitInfo: VisitInfo;
-  image: string;
+  representativeMenu: MenuItem[]; // 아직 수집 경로 없음 → 빈 배열
+  fullMenu?: MenuItem[];
+  visitInfo?: VisitInfo;            // 영업시간/편의정보: 수집 경로 없음 → 없으면 UI에서 숨김
+  image: string;                    // 네이버 이미지 검색 썸네일 (없으면 "")
+  imageSourceUrl?: string;          // 이미지 출처 페이지 (저작권 표시용)
+  kakaoPlaceUrl?: string;
+  homepageUrl?: string;             // 주로 인스타그램
+  naverMapUrl: string;
+  area?: string;
 }
 
 export interface Course {

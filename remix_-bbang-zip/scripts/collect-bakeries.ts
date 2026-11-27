@@ -6,7 +6,7 @@
  *   npm run collect -- --areas=망원동,성수동 --no-images
  *
  * Needs in .env: KAKAO_REST_API_KEY, NAVER_SEARCH_CLIENT_ID/SECRET,
- * and for writes VITE_SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY (server-only, never VITE_).
+ * and for writes VITE_SUPABASE_URL + SUPABASE_SECRET_KEY (or legacy SUPABASE_SERVICE_ROLE_KEY; server-only, never VITE_).
  */
 import "dotenv/config";
 import { createHash } from "crypto";
@@ -246,7 +246,8 @@ async function main() {
     return;
   }
 
-  const db = createClient(env("VITE_SUPABASE_URL"), env("SUPABASE_SERVICE_ROLE_KEY"), {
+  const secret = process.env.SUPABASE_SECRET_KEY || env("SUPABASE_SERVICE_ROLE_KEY");
+  const db = createClient(env("VITE_SUPABASE_URL"), secret, {
     auth: { persistSession: false },
   });
   for (let i = 0; i < all.length; i += 500) {

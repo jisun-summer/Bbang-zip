@@ -30,6 +30,7 @@ import {
 import { Bakery, Course, UserProfile } from "../types";
 import { CATEGORIES_LIST } from "../data/categories";
 import { matchesPlace } from "../lib/placeMatch";
+import { BreadTrend, fetchBreadTrend } from "../lib/trends";
 
 export const getDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
   const R = 6371; // km
@@ -365,7 +366,7 @@ function MapDetailPanel({
   userLat: number;
   userLng: number;
 }) {
-  const [recommendData, setRecommendData] = useState<{ keyword: string; naverCount: number; bakeries: Bakery[] } | null>(null);
+  const [recommendData, setRecommendData] = useState<BreadTrend | null>(null);
   const [loading, setLoading] = useState(true);
 
   const trendScrollRef = useRef<HTMLDivElement>(null);
@@ -403,10 +404,12 @@ function MapDetailPanel({
   }, [recommendData]);
 
   useEffect(() => {
-    // The old "trending keyword" block used fabricated search counts; it stays hidden
-    // until it is rebuilt on real data (e.g. Naver DataLab) during the redesign.
-    setLoading(false);
-  }, [bakeries]);
+    // Real data: leading bread type by Naver blog mentions (server/trends.ts)
+    fetchBreadTrend()
+      .then(setRecommendData)
+      .catch((err) => console.warn("Failed to load bread trend:", err))
+      .finally(() => setLoading(false));
+  }, []);
 
   return (
     <div className="w-full lg:w-[380px] shrink-0 flex flex-col gap-4 lg:col-start-1 lg:row-start-2 lg:max-h-[calc(100vh-270px)] lg:overflow-y-auto pr-1 order-3 lg:order-none">
@@ -760,10 +763,10 @@ function MapDetailPanel({
                 <div className="min-w-0">
                   <span className="text-[8px] font-mono font-bold text-primary block uppercase">TRENDING</span>
                   <h4 className="text-[11px] font-bold text-on-surface leading-tight truncate">
-                    인기 급상승: <span className="text-primary font-black">"{recommendData.keyword}"</span>
+                    요즘 블로그에서 뜨는 빵: <span className="text-primary font-black">"{recommendData.keyword}"</span>
                   </h4>
                   <p className="text-[9px] text-on-surface-variant leading-relaxed font-medium truncate">
-                    검색량 {recommendData.naverCount.toLocaleString()}건
+                    {recommendData.label} · 네이버 블로그 기준
                   </p>
                 </div>
                 <div className="w-8 h-8 rounded-full bg-white border border-hairline flex items-center justify-center text-base shrink-0 shadow-3xs select-none">

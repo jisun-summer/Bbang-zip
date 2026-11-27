@@ -4,6 +4,7 @@ import compression from "compression";
 import path from "path";
 import { bakeriesRouter } from "./bakeries";
 import { aiRouter } from "./ai";
+import { startTrendSnapshots, trendsRouter } from "./trends";
 
 const PORT = Number(process.env.PORT) || 3000;
 const isProd = process.env.NODE_ENV === "production";
@@ -16,6 +17,7 @@ async function start() {
 
   app.use("/api/bakeries", bakeriesRouter);
   app.use("/api/ai", aiRouter);
+  app.use("/api/trends", trendsRouter);
   app.use("/api", (_req, res) => res.status(404).json({ error: "Not found" }));
 
   if (isProd) {
@@ -30,6 +32,7 @@ async function start() {
 
   app.listen(PORT, "0.0.0.0", () => {
     console.log(`Bbang Zip server running on http://localhost:${PORT}`);
+    startTrendSnapshots();
   });
 }
 

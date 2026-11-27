@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Bakery, Course, UserProfile, CustomList } from "../types";
+import { BreadTrend, fetchBreadTrend } from "../lib/trends";
 import { getBakeryEmoji } from "./MapTab";
 import { BreadcrumbShareModal } from "./BreadcrumbShareModal";
 
@@ -113,11 +114,6 @@ interface HomeTabProps {
   onUpdateUserLists?: (lists: CustomList[]) => void;
 }
 
-interface NaverRecommendData {
-  keyword: string;
-  naverCount: number;
-  bakeries: Bakery[];
-}
 
 export default function HomeTab({
   user,
@@ -132,7 +128,7 @@ export default function HomeTab({
   onUpdateUserLists
 }: HomeTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [recommendData, setRecommendData] = useState<NaverRecommendData | null>(null);
+  const [recommendData, setRecommendData] = useState<BreadTrend | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [shareModalOpen, setShareModalOpen] = useState(false);
@@ -254,10 +250,12 @@ export default function HomeTab({
 
   // Fetch the Naver search recommendation from backend on mount
   useEffect(() => {
-    // The old "trending keyword" block used fabricated search counts; it stays hidden
-    // until it is rebuilt on real data (e.g. Naver DataLab) during the redesign.
-    setLoading(false);
-  }, [bakeries]);
+    // Real data: leading bread type by Naver blog mentions (server/trends.ts)
+    fetchBreadTrend()
+      .then(setRecommendData)
+      .catch((err) => console.warn("Failed to load bread trend:", err))
+      .finally(() => setLoading(false));
+  }, []);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -381,8 +379,9 @@ export default function HomeTab({
                   <span className="text-[9px] font-bold text-primary tracking-wider block uppercase">TODAY'S TREND</span>
                 </div>
                 <h3 className="text-xs font-bold text-[#1a2128] leading-tight break-keep">
-                  오늘의 추천 키워드: <span className="text-primary text-sm font-bold">"{recommendData.keyword}"</span>
+                  요즘 블로그에서 뜨는 빵: <span className="text-primary text-sm font-bold">"{recommendData.keyword}"</span>
                 </h3>
+                <p className="text-[10px] text-on-surface-variant font-medium">{recommendData.label} · 네이버 블로그 기준</p>
               </div>
               <div className="w-10 h-10 rounded-lg bg-white border border-[#e2e5e9] flex items-center justify-center text-xl shadow-xs shrink-0 select-none">
                 {getBakeryEmoji([recommendData.keyword])}

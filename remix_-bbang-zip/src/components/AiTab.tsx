@@ -226,7 +226,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
         </p>
         <button
           onClick={onOpenAuth}
-          className="mt-6 bg-primary text-white font-bold text-xs px-6 py-3 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
+          className="mt-6 bg-primary text-on-primary font-bold text-xs px-6 py-3 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
         >
           간편 회원가입 / 로그인하기
         </button>
@@ -562,12 +562,12 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                   setIsHistoryOpen(false); // Close mobile drawer
                 }}
                 className={`group flex items-center justify-between px-2.5 py-2 rounded-xl text-[11px] font-bold transition-all cursor-pointer ${isActive
-                  ? "bg-primary text-white shadow-xs"
+                  ? "bg-primary text-on-primary shadow-xs"
                   : "text-on-surface hover:bg-surface-container-low"
                   }`}
               >
                 <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                  <MessageSquare size={12} className={isActive ? "text-white shrink-0" : "text-primary shrink-0"} />
+                  <MessageSquare size={12} className={isActive ? "text-on-primary shrink-0" : "text-primary shrink-0"} />
                   <span className="truncate pr-1">{displayTitle}</span>
                 </div>
                 <button
@@ -595,7 +595,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           type="button"
           onClick={() => setActiveSubTab("bot")}
           className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${activeSubTab === "bot"
-            ? "bg-[#328af6] text-white shadow-xs"
+            ? "bg-primary text-on-primary shadow-xs"
             : "text-[#4c5967] hover:text-[#1a2128] hover:bg-white/50"
             }`}
         >
@@ -606,7 +606,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           type="button"
           onClick={() => setActiveSubTab("course")}
           className={`flex-1 py-2.5 text-xs font-bold rounded-lg transition-all flex items-center justify-center gap-2 cursor-pointer ${activeSubTab === "course"
-            ? "bg-[#328af6] text-white shadow-xs"
+            ? "bg-primary text-on-primary shadow-xs"
             : "text-[#4c5967] hover:text-[#1a2128] hover:bg-white/50"
             }`}
         >
@@ -732,7 +732,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
               {/* Chat Header */}
               <div className="p-4 border-b border-hairline bg-white flex items-center justify-between shrink-0">
                 <div className="flex items-center gap-2">
-                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white shadow-xs">
+                  <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-on-primary shadow-xs">
                     <Sparkles size={16} />
                   </div>
                   <div>
@@ -752,14 +752,14 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                       className={`flex gap-2.5 ${isBot ? "justify-start" : "justify-end"}`}
                     >
                       {isBot && (
-                        <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold shrink-0 shadow-xs">
+                        <div className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold shrink-0 shadow-xs">
                           B
                         </div>
                       )}
 
                       <div className={`max-w-[82%] p-3.5 rounded-2xl text-xs leading-relaxed ${isBot
                         ? "bg-surface-container-low text-on-surface border border-hairline rounded-tl-none rounded-[18px]"
-                        : "bg-primary text-white rounded-tr-none rounded-[18px] shadow-xs"
+                        : "bg-primary text-on-primary rounded-tr-none rounded-[18px] shadow-xs"
                         }`}>
                         {/* Simplistic MarkDown parser simulation */}
                         <div className="whitespace-pre-wrap space-y-1.5 break-keep">
@@ -774,7 +774,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                               if (match.index > lastIndex) {
                                 parts.push(cleanLine.substring(lastIndex, match.index));
                               }
-                              parts.push(<strong key={match.index} className={isBot ? "font-bold text-primary" : "font-black text-white"}>{match[1]}</strong>);
+                              parts.push(<strong key={match.index} className={isBot ? "font-bold text-primary" : "font-black text-on-primary"}>{match[1]}</strong>);
                               lastIndex = boldRegex.lastIndex;
                             }
 
@@ -871,7 +871,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
 
                 {chatLoading && (
                   <div className="flex gap-2.5 justify-start animate-pulse">
-                    <div className="w-7 h-7 rounded-full bg-primary text-white flex items-center justify-center text-[10px] font-bold shrink-0">
+                    <div className="w-7 h-7 rounded-full bg-primary text-on-primary flex items-center justify-center text-[10px] font-bold shrink-0">
                       ...
                     </div>
                     <div className="p-3 bg-surface-container-low border border-hairline rounded-[18px] rounded-tl-none text-xs text-on-surface-variant italic font-semibold break-keep">
@@ -895,7 +895,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                 <button
                   type="submit"
                   disabled={chatLoading || !userMessage.trim()}
-                  className="p-2.5 bg-primary text-white rounded-xl hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95 shrink-0"
+                  className="p-2.5 bg-primary text-on-primary rounded-xl hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95 shrink-0"
                 >
                   <Send size={14} />
                 </button>
@@ -935,7 +935,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                   <button
                     type="submit"
                     disabled={courseLoading || !customTheme.trim()}
-                    className="w-full bg-primary text-white font-mono font-bold text-xs py-2.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50 shadow-xs cursor-pointer active:scale-95"
+                    className="w-full bg-primary text-on-primary font-mono font-bold text-xs py-2.5 rounded-lg transition-all hover:opacity-90 disabled:opacity-50 shadow-xs cursor-pointer active:scale-95"
                   >
                     {courseLoading ? "AI가 정밀 경로를 최적화 연산 중..." : "AI 최적 빵지순례 코스 만들기 시작"}
                   </button>
@@ -986,7 +986,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                       return (
                         <div key={bid} className="relative flex items-center justify-between text-xs text-on-surface font-bold">
                           {/* step marker */}
-                          <span className="absolute -left-[23px] w-4.5 h-4.5 rounded-full bg-primary text-white text-[9px] font-bold flex items-center justify-center font-mono">
+                          <span className="absolute -left-[23px] w-4.5 h-4.5 rounded-full bg-primary text-on-primary text-[9px] font-bold flex items-center justify-center font-mono">
                             {index + 1}
                           </span>
                           <span className="break-keep">{bObj.name}</span>

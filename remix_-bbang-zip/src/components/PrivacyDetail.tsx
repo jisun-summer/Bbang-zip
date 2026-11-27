@@ -124,7 +124,7 @@ export default function PrivacyDetail({ isOpen, onClose }: PrivacyDetailProps) {
       <div className="pt-4 border-t border-hairline mt-4 shrink-0 flex justify-end">
         <button
           onClick={onClose}
-          className="bg-primary text-white font-bold text-xs px-6 py-2.5 rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
+          className="bg-primary text-on-primary font-bold text-xs px-6 py-2.5 rounded-xl hover:opacity-90 active:scale-95 transition-all cursor-pointer"
         >
           확인 및 닫기
         </button>

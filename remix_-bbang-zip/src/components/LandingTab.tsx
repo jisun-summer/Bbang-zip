@@ -111,15 +111,15 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
           transition={{ duration: 0.6, ease: "easeOut" }}
           className="lg:col-span-7 space-y-6 text-left"
         >
-          <div className="inline-flex items-center gap-2 bg-[#edf5ff] border border-[#edf5ff] px-3 py-1 rounded-md">
-            <Sparkle size={12} className="text-[#328af6] fill-[#328af6]/20" />
-            <span className="text-xs font-bold uppercase tracking-wider text-[#328af6]">
+          <div className="inline-flex items-center gap-2 bg-primary-tint border border-primary-tint px-3 py-1 rounded-md">
+            <Sparkle size={12} className="text-primary fill-primary/20" />
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">
               AI 빵지순례 전문 가이드 어시스턴트
             </span>
           </div>
 
           <h1 className="text-4xl md:text-5xl font-bold tracking-tight leading-[1.25] text-[#1a2128]">
-            취향의 <span className="text-[#328af6]">빵 한 조각</span>,<br />
+            취향의 <span className="text-primary">빵 한 조각</span>,<br />
             완벽한 동선으로 그리는<br />
             나만의 빵지도.
           </h1>
@@ -131,7 +131,7 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
           <div className="flex flex-col sm:flex-row gap-3 pt-2">
             <button
               onClick={() => onStart("ai")}
-              className="bg-[#328af6] hover:bg-[#2270d4] text-white font-bold text-xs sm:text-sm px-6 py-3.5 rounded-lg flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer group"
+              className="bg-primary hover:bg-primary-dark text-on-primary font-bold text-xs sm:text-sm px-6 py-3.5 rounded-lg flex items-center justify-center gap-2 shadow-xs transition-all active:scale-98 cursor-pointer group"
             >
               <Sparkles size={16} className="text-white" />
               <span>AI 빵비서와 순례 설계</span>
@@ -288,7 +288,7 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
                   </button>
                   <button
                     onClick={() => onStart("ai")}
-                    className="w-2/3 bg-primary text-white font-bold text-xs py-3 rounded-xl shadow-xs hover:opacity-95 transition-all active:scale-98 flex items-center justify-center gap-1 cursor-pointer"
+                    className="w-2/3 bg-primary text-on-primary font-bold text-xs py-3 rounded-xl shadow-xs hover:opacity-95 transition-all active:scale-98 flex items-center justify-center gap-1 cursor-pointer"
                   >
                     <Sparkles size={12} className="text-amber-400" />
                     <span>이 코스로 가기</span>
@@ -456,7 +456,7 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
 
             {/* Chat Mockup */}
             <div className="mt-6 space-y-2 pt-2 select-none">
-              <div className="bg-primary text-white text-[9px] font-bold p-2.5 rounded-2xl rounded-tr-none max-w-[85%] ml-auto shadow-3xs">
+              <div className="bg-primary text-on-primary text-[9px] font-bold p-2.5 rounded-2xl rounded-tr-none max-w-[85%] ml-auto shadow-3xs">
                 밀로밀 소금빵 왜 추천해?
               </div>
               <div className="bg-surface-container-low border border-hairline text-on-surface text-[9px] font-bold p-2.5 rounded-2xl rounded-tl-none max-w-[85%] shadow-3xs leading-relaxed">
@@ -490,10 +490,10 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
                 <span className="text-on-surface-variant">🚶 도보 12분</span>
               </div>
               <div className="flex items-center gap-1 justify-center text-[8px] text-on-surface font-black pt-1">
-                <span className="bg-primary text-white w-3.5 h-3.5 rounded-full flex items-center justify-center">1</span>
+                <span className="bg-primary text-on-primary w-3.5 h-3.5 rounded-full flex items-center justify-center">1</span>
                 <span>밀로밀</span>
                 <span className="text-on-surface-variant font-normal">→</span>
-                <span className="bg-primary text-white w-3.5 h-3.5 rounded-full flex items-center justify-center">2</span>
+                <span className="bg-primary text-on-primary w-3.5 h-3.5 rounded-full flex items-center justify-center">2</span>
                 <span>소금방</span>
               </div>
             </div>
@@ -566,7 +566,7 @@ export default function LandingTab({ onStart, onOpenAuth, user }: LandingTabProp
           <div className="pt-4 flex flex-col sm:flex-row justify-center items-center gap-3">
             <button
               onClick={() => onStart("ai")}
-              className="w-full sm:w-auto bg-primary hover:bg-opacity-90 text-white font-bold text-xs px-8 py-4 rounded-xl flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer"
+              className="w-full sm:w-auto bg-primary hover:bg-opacity-90 text-on-primary font-bold text-xs px-8 py-4 rounded-xl flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer"
             >
               <Sparkles size={14} />
               <span>AI 빵비서와 설계 시작</span>

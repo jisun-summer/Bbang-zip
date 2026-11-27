@@ -8,10 +8,11 @@
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
   --font-latin: "Manrope", sans-serif;
 
-  /* Lemonbase Color Tokens */
-  --color-primary: #328af6;
-  --color-primary-dark: #2270d4;
-  --color-primary-tint: #edf5ff;
+  /* Lemonbase layout tokens with a Black & Lime point color */
+  --color-primary: #151515;       /* point color: text/icons/borders and solid fills */
+  --color-primary-dark: #000000;  /* hover on solid fills */
+  --color-primary-tint: #f1fbd2;  /* light lime: tags, info boxes */
+  --color-lime: #d7ff3a;          /* accent on black fills */
   --color-consult-green: #469f68;
   --color-accent-purple: #5d3dd5;
   --color-accent-yellow: #ffd750;
@@ -26,15 +27,15 @@
   --color-surface: #f1f5f9;
   --color-surface-alt: #f9f9f9;
   --color-dark: #2c2c38;
-  --color-on-primary: #ffffff;
+  --color-on-primary: #d7ff3a;    /* text on solid point-color fills */
 
   /* Legacy Mappings for Seamless Compatibility */
   --color-secondary: #469f68;
   --color-background: #ffffff;
   --color-on-surface: #1a2128;
   --color-on-surface-variant: #4c5967;
-  --color-secondary-container: #edf5ff;
-  --color-on-secondary-container: #328af6;
+  --color-secondary-container: #f1fbd2;
+  --color-on-secondary-container: #151515;
   --color-surface-container-high: #f1f5f9;
   --color-surface-container-low: #f9f9f9;
   --color-surface-container-lowest: #ffffff;

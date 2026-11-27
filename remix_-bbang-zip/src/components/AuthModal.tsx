@@ -252,7 +252,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full bg-primary text-white font-bold text-xs py-3 rounded-lg transition-all hover:opacity-90 disabled:opacity-50 mt-2 shadow-xs cursor-pointer active:scale-95"
+                className="w-full bg-primary text-on-primary font-bold text-xs py-3 rounded-lg transition-all hover:opacity-90 disabled:opacity-50 mt-2 shadow-xs cursor-pointer active:scale-95"
               >
                 {loading ? "처리 중..." : isSignUp ? "다음 단계 (취향 분석)" : "로그인 완료하기"}
               </button>
@@ -319,7 +319,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
                     onClick={() => handleTasteToggle(cat)}
                     className={`flex items-center justify-between text-xs font-bold px-3 py-3 rounded-lg border transition-all cursor-pointer ${
                       selected 
-                        ? "bg-primary text-white border-primary shadow-xs" 
+                        ? "bg-primary text-on-primary border-primary shadow-xs" 
                         : "bg-white text-on-surface border-hairline hover:bg-surface-container-low"
                     }`}
                   >
@@ -340,7 +340,7 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
               <button
                 onClick={handleSignUpComplete}
                 disabled={loading}
-                className="w-2/3 bg-primary text-white text-xs font-bold py-2.5 rounded-lg hover:opacity-90 shadow-xs cursor-pointer active:scale-95 transition-all"
+                className="w-2/3 bg-primary text-on-primary text-xs font-bold py-2.5 rounded-lg hover:opacity-90 shadow-xs cursor-pointer active:scale-95 transition-all"
               >
                 {loading ? "가입 등록 중..." : "가입 및 취향 분석 완료!"}
               </button>

@@ -414,7 +414,7 @@ export default function MyTab({
         </p>
         <button
           onClick={onOpenAuth}
-          className="mt-6 bg-primary text-white font-bold text-xs px-6 py-3 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
+          className="mt-6 bg-primary text-on-primary font-bold text-xs px-6 py-3 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
         >
           간편 회원가입 / 로그인하기
         </button>
@@ -530,8 +530,8 @@ export default function MyTab({
     <div className="max-w-5xl mx-auto space-y-6 relative">
       
       {shareToast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-primary text-white px-5 py-3 rounded-xl border border-hairline text-xs font-semibold shadow-lg z-[2000] flex items-center gap-2 animate-bounce">
-          <Check size={14} className="text-white" />
+        <div className="fixed top-5 left-1/2 -translate-x-1/2 bg-primary text-on-primary px-5 py-3 rounded-xl border border-hairline text-xs font-semibold shadow-lg z-[2000] flex items-center gap-2 animate-bounce">
+          <Check size={14} className="text-on-primary" />
           <span>{shareToast}</span>
         </div>
       )}
@@ -568,7 +568,7 @@ export default function MyTab({
                 </span>
               )}
               {/* Hover Camera Overlay */}
-              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-white text-[8px] sm:text-[9px] font-bold">
+              <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex flex-col items-center justify-center text-on-primary text-[8px] sm:text-[9px] font-bold">
                 <Camera size={12} className="mb-0.5" />
                 <span>변경</span>
               </div>
@@ -629,7 +629,7 @@ export default function MyTab({
           onClick={() => setActiveSubTab("보관함")}
           className={`text-[11px] sm:text-xs font-bold py-2.5 rounded-lg border cursor-pointer transition-all text-center ${
             activeSubTab === "보관함" 
-              ? "bg-primary text-white border-primary shadow-xs" 
+              ? "bg-primary text-on-primary border-primary shadow-xs" 
               : "bg-white text-on-surface-variant border-hairline hover:bg-surface-container-low"
           }`}
         >
@@ -640,7 +640,7 @@ export default function MyTab({
           onClick={() => setActiveSubTab("빵지리스트")}
           className={`text-[11px] sm:text-xs font-bold py-2.5 rounded-lg border cursor-pointer transition-all text-center ${
             activeSubTab === "빵지리스트" 
-              ? "bg-primary text-white border-primary shadow-xs" 
+              ? "bg-primary text-on-primary border-primary shadow-xs" 
               : "bg-white text-on-surface-variant border-hairline hover:bg-surface-container-low"
           }`}
         >
@@ -651,7 +651,7 @@ export default function MyTab({
           onClick={() => setActiveSubTab("내활동")}
           className={`text-[11px] sm:text-xs font-bold py-2.5 rounded-lg border cursor-pointer transition-all text-center ${
             activeSubTab === "내활동" 
-              ? "bg-primary text-white border-primary shadow-xs" 
+              ? "bg-primary text-on-primary border-primary shadow-xs" 
               : "bg-white text-on-surface-variant border-hairline hover:bg-surface-container-low"
           }`}
         >
@@ -1032,7 +1032,7 @@ export default function MyTab({
                           <button
                             type="submit"
                             disabled={!(commentTexts[post.id] || "").trim()}
-                            className="p-2.5 bg-primary text-white rounded-lg hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95"
+                            className="p-2.5 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95"
                           >
                             <Send size={11} />
                           </button>
@@ -1111,7 +1111,7 @@ export default function MyTab({
               <button
                 type="submit"
                 disabled={!newFolderName.trim()}
-                className="w-1/2 bg-primary text-white text-xs font-bold py-2.5 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
+                className="w-1/2 bg-primary text-on-primary text-xs font-bold py-2.5 rounded-lg hover:opacity-90 transition-all shadow-xs cursor-pointer active:scale-95"
               >
                 생성 완료
               </button>
@@ -1159,7 +1159,7 @@ export default function MyTab({
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="bg-primary text-white font-bold text-[10px] px-4 py-2 rounded-lg hover:opacity-90 transition-all cursor-pointer shadow-xs active:scale-95"
+                className="bg-primary text-on-primary font-bold text-[10px] px-4 py-2 rounded-lg hover:opacity-90 transition-all cursor-pointer shadow-xs active:scale-95"
               >
                 파일 찾아보기
               </button>

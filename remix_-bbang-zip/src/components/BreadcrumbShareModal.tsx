@@ -360,7 +360,7 @@ ${routeFlow}
           <button
             onClick={handleDownload}
             disabled={!imgUrl}
-            className="flex-1 bg-primary hover:bg-primary/90 text-white font-bold text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
+            className="flex-1 bg-primary hover:bg-primary/90 text-on-primary font-bold text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-1.5 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed shadow-xs"
           >
             <Download size={14} />
             <span>이미지 저장 (PNG)</span>

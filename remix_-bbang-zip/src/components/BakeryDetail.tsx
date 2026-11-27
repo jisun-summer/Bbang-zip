@@ -202,7 +202,7 @@ export default function BakeryDetail({
           <div className="w-full space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               {bakery.categories.map(cat => (
-                <span key={cat} className="text-[10px] font-bold text-primary bg-primary-fixed border border-primary/20 px-2.5 py-0.5 rounded-full">
+                <span key={cat} className="text-[10px] font-bold text-on-primary bg-primary border border-white/10 px-2.5 py-0.5 rounded-full">
                   #{cat}
                 </span>
               ))}
@@ -468,7 +468,7 @@ export default function BakeryDetail({
         {/* Quick CTA - Go To Map */}
         <button
           onClick={() => onGoToMap(bakery)}
-          className="w-full bg-primary hover:bg-opacity-95 text-white font-bold text-xs py-4 rounded-2xl transition-all shadow-md active:scale-98 cursor-pointer flex items-center justify-center gap-2"
+          className="w-full bg-primary hover:bg-opacity-95 text-on-primary font-bold text-xs py-4 rounded-2xl transition-all shadow-md active:scale-98 cursor-pointer flex items-center justify-center gap-2"
         >
           <Map size={15} />
           <span>지도로 이 빵집 가기</span>

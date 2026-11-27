@@ -172,7 +172,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
       {/* Community Header & Action */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 bg-white border border-hairline rounded-2xl p-4 shadow-xs">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary text-white flex items-center justify-center shadow-xs">
+          <div className="w-10 h-10 rounded-full bg-primary text-on-primary flex items-center justify-center shadow-xs">
             <MessageSquare size={18} />
           </div>
           <div className="break-keep">
@@ -189,7 +189,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
               setShowWriteForm(!showWriteForm);
             }
           }}
-          className="bg-primary text-white font-bold text-xs px-4 py-2.5 rounded-lg hover:opacity-95 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
+          className="bg-primary text-on-primary font-bold text-xs px-4 py-2.5 rounded-lg hover:opacity-95 transition-all flex items-center gap-1.5 shadow-xs cursor-pointer active:scale-95"
         >
           <Plus size={14} />
           <span>새 글 작성하기</span>
@@ -206,7 +206,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
                 type="button"
                 onClick={() => setNewPostCategory("빵수다")}
                 className={`text-[10px] font-bold px-3 py-1 rounded-md transition-colors ${
-                  newPostCategory === "빵수다" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                  newPostCategory === "빵수다" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"
                 }`}
               >
                 빵수다
@@ -215,7 +215,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
                 type="button"
                 onClick={() => setNewPostCategory("빵메이트")}
                 className={`text-[10px] font-bold px-3 py-1 rounded-md transition-colors ${
-                  newPostCategory === "빵메이트" ? "bg-primary text-white" : "text-on-surface-variant hover:text-primary"
+                  newPostCategory === "빵메이트" ? "bg-primary text-on-primary" : "text-on-surface-variant hover:text-primary"
                 }`}
               >
                 빵메이트 🤝
@@ -264,7 +264,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
             <button
               type="submit"
               disabled={writeLoading || !newTitle.trim() || !newContent.trim()}
-              className="px-5 py-2 bg-primary text-white rounded-lg text-xs font-bold hover:opacity-90 transition-all disabled:opacity-50 cursor-pointer active:scale-95"
+              className="px-5 py-2 bg-primary text-on-primary rounded-lg text-xs font-bold hover:opacity-90 transition-all disabled:opacity-50 cursor-pointer active:scale-95"
             >
               {writeLoading ? "등록 중..." : "게시글 발행하기"}
             </button>
@@ -282,7 +282,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
               onClick={() => setActiveCategory(cat)}
               className={`text-xs font-bold px-4 py-2 rounded-lg transition-colors border cursor-pointer ${
                 active 
-                  ? "bg-primary text-white border-primary" 
+                  ? "bg-primary text-on-primary border-primary" 
                   : "bg-white text-on-surface-variant border-hairline hover:bg-surface-container-low"
               }`}
             >
@@ -409,7 +409,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
                       <button
                         type="submit"
                         disabled={!isMember || !(commentTexts[post.id] || "").trim()}
-                        className="p-2.5 bg-primary text-white rounded-lg hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95"
+                        className="p-2.5 bg-primary text-on-primary rounded-lg hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95"
                       >
                         <Send size={12} />
                       </button>

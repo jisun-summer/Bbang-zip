@@ -271,13 +271,13 @@ export default function HomeTab({
       
       {/* 1. Hero Welcoming Space with Search Bar (Lemonbase Clean Style) */}
       <div className="text-center py-8 space-y-4 px-2 sm:px-0">
-        <div className="inline-flex items-center gap-2 bg-[#edf5ff] text-[#328af6] px-3 py-1 rounded-md text-xs font-bold">
+        <div className="inline-flex items-center gap-2 bg-primary-tint text-primary px-3 py-1 rounded-md text-xs font-bold">
           <Award size={14} />
           <span>전국 대표 빵지순례 가이드</span>
         </div>
         <h1 className="font-bold text-3xl sm:text-4xl text-[#1a2128] tracking-tight leading-snug break-keep">
           오늘 당신이 찾고 싶은 <br className="sm:hidden" />
-          <span className="text-[#328af6]">최고의 빵집</span>은 어디인가요?
+          <span className="text-primary">최고의 빵집</span>은 어디인가요?
         </h1>
         <p className="text-sm text-[#4c5967] max-w-md mx-auto leading-relaxed break-keep font-normal">
           광고 없는 신뢰 데이터 기반의 1:1 맞춤 추천과 최적 동선을 경험해 보세요.
@@ -285,7 +285,7 @@ export default function HomeTab({
 
         {/* Search Input Box */}
         <form onSubmit={handleSearchSubmit} className="w-full max-w-md mx-auto pt-2">
-          <div className="relative flex items-center bg-white border border-[#e2e5e9] rounded-lg shadow-lemonbase-soft focus-within:ring-2 focus-within:ring-[#328af6]/30 focus-within:border-[#328af6] transition-all p-1.5 min-w-0">
+          <div className="relative flex items-center bg-white border border-[#e2e5e9] rounded-lg shadow-lemonbase-soft focus-within:ring-2 focus-within:ring-primary/30 focus-within:border-primary transition-all p-1.5 min-w-0">
             <span className="pl-3 text-[#677583] shrink-0">
               <Search size={16} />
             </span>
@@ -298,7 +298,7 @@ export default function HomeTab({
             />
             <button
               type="submit"
-              className="bg-[#328af6] hover:bg-[#2270d4] text-white font-bold text-xs px-4 py-2.5 rounded-md transition-all active:scale-95 cursor-pointer shadow-xs shrink-0"
+              className="bg-primary hover:bg-primary-dark text-on-primary font-bold text-xs px-4 py-2.5 rounded-md transition-all active:scale-95 cursor-pointer shadow-xs shrink-0"
             >
               검색하기
             </button>
@@ -312,7 +312,7 @@ export default function HomeTab({
             <button
               key={tag}
               onClick={() => onSearch(tag)}
-              className="text-xs font-bold text-[#1a2128] bg-[#edf5ff] hover:bg-[#328af6] hover:text-white px-2.5 py-1 rounded-md transition-colors cursor-pointer"
+              className="text-xs font-bold text-[#1a2128] bg-primary-tint hover:bg-primary hover:text-on-primary px-2.5 py-1 rounded-md transition-colors cursor-pointer"
             >
               #{tag}
             </button>
@@ -375,13 +375,13 @@ export default function HomeTab({
         ) : recommendData ? (
           <div className="space-y-3">
             {/* Spotlight Banner showing chosen bread (Lemonbase Style) */}
-            <div className="bg-[#edf5ff] border border-[#edf5ff] rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-lemonbase-soft">
+            <div className="bg-primary-tint border border-primary-tint rounded-xl p-3.5 flex items-center justify-between gap-3 shadow-lemonbase-soft">
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[9px] font-bold text-[#328af6] tracking-wider block uppercase">TODAY'S TREND</span>
+                  <span className="text-[9px] font-bold text-primary tracking-wider block uppercase">TODAY'S TREND</span>
                 </div>
                 <h3 className="text-xs font-bold text-[#1a2128] leading-tight break-keep">
-                  오늘의 추천 키워드: <span className="text-[#328af6] text-sm font-bold">"{recommendData.keyword}"</span>
+                  오늘의 추천 키워드: <span className="text-primary text-sm font-bold">"{recommendData.keyword}"</span>
                 </h3>
               </div>
               <div className="w-10 h-10 rounded-lg bg-white border border-[#e2e5e9] flex items-center justify-center text-xl shadow-xs shrink-0 select-none">
@@ -525,7 +525,7 @@ export default function HomeTab({
                 }}
                 className={`px-3.5 py-1.5 rounded-full text-xs font-bold whitespace-nowrap transition-all border shrink-0 flex items-center gap-1 cursor-pointer select-none active:scale-95 ${
                   isSelected
-                    ? "bg-primary text-white border-primary shadow-xs"
+                    ? "bg-primary text-on-primary border-primary shadow-xs"
                     : "bg-surface-container-low text-on-surface-variant border-hairline hover:bg-surface-container-high"
                 }`}
               >

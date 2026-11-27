@@ -29,6 +29,7 @@ import {
 } from "lucide-react";
 import { Bakery, Course, UserProfile } from "../types";
 import { CATEGORIES_LIST } from "../data/categories";
+import { matchesPlace } from "../lib/placeMatch";
 
 export const getDistance = (lat1: number, lng1: number, lat2: number, lng2: number): number => {
   const R = 6371; // km
@@ -195,7 +196,7 @@ function MapSearchBar({
           </div>
           <button
             onClick={handleSearchSubmit}
-            className="bg-primary hover:bg-opacity-95 text-white font-bold text-xs px-4 rounded-lg shrink-0 transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-primary"
+            className="bg-primary hover:bg-opacity-95 text-on-primary font-bold text-xs px-4 rounded-lg shrink-0 transition-all active:scale-95 cursor-pointer flex items-center justify-center border border-primary"
           >
             검색
           </button>
@@ -1270,11 +1271,10 @@ export default function MapTab(props: MapTabProps) {
 
     if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase().trim();
-      const matchName = bakery.name.toLowerCase().includes(q);
-      const matchDesc = bakery.description.toLowerCase().includes(q);
+      // name / area / neighbourhood use the same rules as the server search
+      const matchNameOrPlace = matchesPlace(bakery, searchQuery);
       const matchCat = bakery.categories.some(c => c.toLowerCase().includes(q));
-      const matchMenu = bakery.representativeMenu.some(m => m.name.toLowerCase().includes(q));
-      if (!matchName && !matchDesc && !matchCat && !matchMenu) return false;
+      if (!matchNameOrPlace && !matchCat) return false;
     }
 
     if (selectedCategories.length > 0) {
@@ -1651,7 +1651,7 @@ export default function MapTab(props: MapTabProps) {
                   key={cat}
                   onClick={() => toggleCategory(cat)}
                   className={`snap-start shrink-0 text-xs font-bold px-3 py-1.5 rounded-full border transition-all flex items-center gap-1.5 cursor-pointer shadow-2xs ${selected
-                      ? "bg-primary text-white border-primary scale-105"
+                      ? "bg-primary text-on-primary border-primary scale-105"
                       : "bg-white/95 backdrop-blur-xs text-choco-brown border-choco-brown/10 hover:bg-surface-variant/20"
                     }`}
                 >
@@ -1780,7 +1780,7 @@ export default function MapTab(props: MapTabProps) {
                           });
                         }
                       }}
-                      className="px-3 py-1 bg-primary text-white text-[10px] font-bold rounded-lg hover:bg-primary-dark cursor-pointer transition-colors"
+                      className="px-3 py-1 bg-primary text-on-primary text-[10px] font-bold rounded-lg hover:bg-primary-dark cursor-pointer transition-colors"
                     >
                       다시 시도
                     </button>
@@ -1873,7 +1873,7 @@ export default function MapTab(props: MapTabProps) {
                     >
                       {/* Index badge & Emoji */}
                       <div className="relative shrink-0 w-9 h-9 rounded-lg bg-surface-container-low flex items-center justify-center font-bold text-xs border border-hairline">
-                        <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-primary text-white flex items-center justify-center text-[9px] font-extrabold shadow-2xs">
+                        <span className="absolute -top-1.5 -left-1.5 w-4 h-4 rounded-full bg-primary text-on-primary flex items-center justify-center text-[9px] font-extrabold shadow-2xs">
                           {index + 1}
                         </span>
                         <span className="text-lg select-none">{emoji}</span>

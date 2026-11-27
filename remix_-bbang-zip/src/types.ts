@@ -21,7 +21,8 @@ export interface Bakery {
   description: string;
   latitude: number;
   longitude: number;
-  address: string;
+  address: string;        // 도로명 주소 (표시용)
+  jibunAddress?: string;  // 지번 주소: "방배동"처럼 동 이름 검색에 사용
   phone: string;
   rating: number;
   bookmarkCount: number;

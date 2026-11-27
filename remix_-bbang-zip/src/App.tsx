@@ -106,6 +106,9 @@ export default function App() {
       };
     });
 
+  // No query → load the whole catalog. With a query → the server may fetch a
+  // not-yet-covered neighbourhood; merge those results into the catalog we hold
+  // instead of replacing it (so clearing the search and saved bakeries keep working).
   const fetchBakeries = async (query?: string) => {
     let list: Bakery[] = [];
     try {
@@ -115,12 +118,22 @@ export default function App() {
     } catch (err) {
       console.warn("Failed to load bakeries:", err);
     }
-    setBakeries(list);
 
+    let stats: Record<string, BakeryStats> = {};
     try {
-      setBakeries(applyStats(list, await fetchBakeryStats()));
+      stats = await fetchBakeryStats();
     } catch (err) {
       console.warn("Failed to load bakery stats:", err);
+    }
+    const withStats = applyStats(list, stats);
+
+    if (query) {
+      setBakeries(prev => {
+        const known = new Set(prev.map(b => b.id));
+        return [...prev, ...withStats.filter(b => !known.has(b.id))];
+      });
+    } else {
+      setBakeries(withStats);
     }
   };
 
@@ -372,7 +385,7 @@ export default function App() {
             {/* Header */}
             <div className="p-4 border-b border-hairline flex items-center justify-between bg-surface-container-lowest">
               <div className="flex items-center gap-2">
-                <div className="w-5 h-5 rounded-full bg-primary text-white flex items-center justify-center font-display font-black text-[10px] shadow-xs">
+                <div className="w-5 h-5 rounded-full bg-primary text-on-primary flex items-center justify-center font-display font-black text-[10px] shadow-xs">
                   B
                 </div>
                 <span className="font-display font-extrabold text-sm text-primary tracking-tighter">BBANG ZIP</span>
@@ -528,12 +541,12 @@ export default function App() {
             className="flex items-center gap-2.5 cursor-pointer select-none text-left active:scale-98 transition-transform"
             title="서비스 소개 홈으로 이동"
           >
-            <div className="w-8 h-8 rounded-lg bg-[#328af6] text-white flex items-center justify-center font-bold text-sm shadow-xs">
+            <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-bold text-sm shadow-xs">
               B
             </div>
             <span className="font-bold text-lg tracking-tight text-[#1a2128]">BBANG ZIP</span>
           </button>
-          <span className="text-[11px] font-bold text-[#328af6] bg-[#edf5ff] px-2 py-0.5 rounded-md uppercase hidden sm:inline-block">LEMONBASE STYLE</span>
+          <span className="text-[11px] font-bold text-primary bg-primary-tint px-2 py-0.5 rounded-md uppercase hidden sm:inline-block">LEMONBASE STYLE</span>
         </div>
 
         {/* User login & status control */}
@@ -555,7 +568,7 @@ export default function App() {
           ) : (
             <button
               onClick={() => setIsAuthModalOpen(true)}
-              className="h-9 px-4 rounded-md bg-[#328af6] hover:bg-[#2270d4] text-white font-bold text-xs transition-all cursor-pointer shadow-xs"
+              className="h-9 px-4 rounded-md bg-primary hover:bg-primary-dark text-on-primary font-bold text-xs transition-all cursor-pointer shadow-xs"
             >
               로그인 / 회원가입
             </button>
@@ -676,7 +689,7 @@ export default function App() {
             onClick={() => handleTabChange("map")}
             className={`flex flex-col items-center justify-center py-1 w-16 transition-all active:scale-95 cursor-pointer ${
               activeTab === "map" 
-                ? "text-[#328af6] font-bold" 
+                ? "text-primary font-bold" 
                 : "text-[#677583] hover:text-[#1a2128]"
             }`}
           >
@@ -688,7 +701,7 @@ export default function App() {
             onClick={() => handleTabChange("ai")}
             className={`flex flex-col items-center justify-center py-1 w-16 transition-all active:scale-95 cursor-pointer ${
               activeTab === "ai" 
-                ? "text-[#328af6] font-bold" 
+                ? "text-primary font-bold" 
                 : "text-[#677583] hover:text-[#1a2128]"
             }`}
           >
@@ -700,7 +713,7 @@ export default function App() {
             onClick={() => handleTabChange("home")}
             className={`flex flex-col items-center justify-center py-1 w-16 transition-all active:scale-95 cursor-pointer ${
               activeTab === "home" 
-                ? "text-[#328af6] font-bold" 
+                ? "text-primary font-bold" 
                 : "text-[#677583] hover:text-[#1a2128]"
             }`}
           >
@@ -712,7 +725,7 @@ export default function App() {
             onClick={() => handleTabChange("community")}
             className={`flex flex-col items-center justify-center py-1 w-16 transition-all active:scale-95 cursor-pointer ${
               activeTab === "community" 
-                ? "text-[#328af6] font-bold" 
+                ? "text-primary font-bold" 
                 : "text-[#677583] hover:text-[#1a2128]"
             }`}
           >
@@ -746,7 +759,7 @@ export default function App() {
       {showScrollTop && (
         <button
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
-          className="fixed bottom-24 right-6 z-[100] p-2.5 bg-primary text-white rounded-full shadow-lg hover:bg-primary/95 transition-all active:scale-90 cursor-pointer flex items-center justify-center border border-white/20"
+          className="fixed bottom-24 right-6 z-[100] p-2.5 bg-primary text-on-primary rounded-full shadow-lg hover:bg-primary/95 transition-all active:scale-90 cursor-pointer flex items-center justify-center border border-white/20"
           style={{ width: "38px", height: "38px" }}
           title="최상단으로 이동"
         >

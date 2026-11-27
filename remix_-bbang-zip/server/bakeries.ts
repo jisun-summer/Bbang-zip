@@ -1,8 +1,9 @@
 import { Router } from "express";
 import type { Bakery } from "../src/types";
 import { db } from "./supabase";
-
 import { CATEGORIES_LIST } from "../src/data/categories";
+import { adminDb, CatalogRow, kakaoBakeries, mergeInto, naverImage, resolvePlace, sleep } from "./catalog";
+import { isRoadQuery, jibunPattern, normalizeQuery, placeStem } from "../src/lib/placeMatch";
 
 export interface BakeryRow {
   id: string;
@@ -18,11 +19,16 @@ export interface BakeryRow {
   homepage_url: string | null;
   image_url: string | null;
   image_source_url: string | null;
+  bread_tags: string[] | null;
 }
 
 export function toBakery(row: BakeryRow): Bakery {
   const address = row.road_address || row.address || "";
-  const tags = CATEGORIES_LIST.filter((k) => row.name.includes(k));
+  // Bread types from search provenance (collector) plus what the shop name itself says
+  const tags = Array.from(new Set([
+    ...(row.bread_tags ?? []),
+    ...CATEGORIES_LIST.filter((k) => row.name.includes(k)),
+  ]));
   return {
     id: row.id,
     name: row.name,
@@ -30,6 +36,7 @@ export function toBakery(row: BakeryRow): Bakery {
     latitude: row.latitude,
     longitude: row.longitude,
     address,
+    jibunAddress: row.address ?? undefined,
     phone: row.phone ?? "",
     // Real values come from user ratings/bookmarks (merged on the client from bakery_stats)
     rating: 0,
@@ -47,20 +54,24 @@ export function toBakery(row: BakeryRow): Bakery {
 }
 
 const COLUMNS =
-  "id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url";
+  "id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url, bread_tags";
 
-// Escape characters that have meaning inside a PostgREST or() filter / ilike pattern
-const sanitize = (s: string) => s.replace(/[%_,()*\\]/g, " ").trim();
 
-/** Free-text search over name, address and collection area. */
+/**
+ * Search by bakery name, collection area, or neighbourhood. Neighbourhoods are matched as
+ * whole words in the jibun address (see src/lib/placeMatch.ts), roads only for road queries.
+ */
 export async function searchBakeries(query: string, limit = 50): Promise<BakeryRow[]> {
-  const q = sanitize(query);
-  if (!q) return [];
-  const { data, error } = await db
-    .from("bakeries")
-    .select(COLUMNS)
-    .or(`name.ilike.%${q}%,road_address.ilike.%${q}%,address.ilike.%${q}%,area.ilike.%${q}%`)
-    .limit(limit);
+  const q = normalizeQuery(query);
+  const stem = placeStem(query);
+  if (!q || !stem) return [];
+  const filters = [
+    `name.ilike.%${q}%`,
+    `area.ilike.%${stem}%`,
+    `address.match."${jibunPattern(query)}"`,
+  ];
+  if (isRoadQuery(query)) filters.push(`road_address.ilike.%${q}%`);
+  const { data, error } = await db.from("bakeries").select(COLUMNS).or(filters.join(",")).limit(limit);
   if (error) throw error;
   return data ?? [];
 }
@@ -98,14 +109,85 @@ async function listAllBakeries(): Promise<BakeryRow[]> {
   }
 }
 
+// ------------------------------------------------------------------ on-demand fill
+// When a neighbourhood has few bakeries in the catalog, fetch it from Kakao once,
+// store it, and serve it from the DB from then on.
+const FILL_MIN_RESULTS = 10;
+const FILL_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
+const FILL_BUDGET = { max: 30, windowMs: 10 * 60 * 1000 }; // global cap on Kakao calls from search
+let fillWindow = { count: 0, resetAt: 0 };
+const inFlight = new Map<string, Promise<number>>();
+
+async function attachImages(rows: CatalogRow[]) {
+  const admin = adminDb();
+  if (!admin) return;
+  for (const row of rows) {
+    try {
+      const img = await naverImage(row);
+      if (img.image_url) {
+        await admin.from("bakeries").update(img).eq("id", row.id).is("image_url", null);
+      }
+    } catch (err) {
+      console.warn(`image fill failed for ${row.name}:`, (err as Error).message);
+    }
+    await sleep(150);
+  }
+  catalogCache = null;
+}
+
+async function fillFromKakao(query: string): Promise<number> {
+  const admin = adminDb();
+  const key = normalizeQuery(query);
+  if (!admin || !/^[\p{L}\p{N} ]{2,20}$/u.test(key)) return 0;
+
+  const { data: seen } = await admin.from("catalog_queries").select("fetched_at").eq("query", key).maybeSingle();
+  if (seen && Date.now() - new Date(seen.fetched_at).getTime() < FILL_REFRESH_MS) return 0;
+
+  const now = Date.now();
+  if (fillWindow.resetAt <= now) fillWindow = { count: 0, resetAt: now + FILL_BUDGET.windowMs };
+  if (++fillWindow.count > FILL_BUDGET.max) return 0;
+
+  // Only neighbourhoods / stations / landmarks — a bakery-name search resolves to null
+  const near = await resolvePlace(key);
+  const rows: CatalogRow[] = [];
+  if (near) {
+    mergeInto(rows, await kakaoBakeries("빵집", key, 3, undefined, near));
+    mergeInto(rows, await kakaoBakeries("베이커리", key, 1, undefined, near));
+  }
+  if (rows.length > 0) {
+    // ignoreDuplicates: never overwrite richer rows the batch collector already wrote
+    const { error } = await admin.from("bakeries").upsert(rows, { onConflict: "id", ignoreDuplicates: true });
+    if (error) throw error;
+    catalogCache = null;
+    void attachImages(rows); // thumbnails arrive in the background
+  }
+  await admin.from("catalog_queries").upsert({ query: key, result_count: rows.length, fetched_at: new Date().toISOString() });
+  console.log(`[catalog] filled "${key}" from Kakao: ${rows.length} bakeries`);
+  return rows.length;
+}
+
+async function searchWithFill(query: string): Promise<BakeryRow[]> {
+  const rows = await searchBakeries(query, 200);
+  if (rows.length >= FILL_MIN_RESULTS) return rows;
+  try {
+    const key = normalizeQuery(query);
+    if (!inFlight.has(key)) inFlight.set(key, fillFromKakao(query).finally(() => inFlight.delete(key)));
+    const added = await inFlight.get(key)!;
+    return added > 0 ? await searchBakeries(query, 200) : rows;
+  } catch (err) {
+    console.warn(`[catalog] on-demand fill failed for "${query}":`, err);
+    return rows;
+  }
+}
+
 export const bakeriesRouter = Router();
 
 // GET /api/bakeries          → whole catalog
-// GET /api/bakeries?search=… → matches on name / address / area
+// GET /api/bakeries?search=… → matches on name / address / area (fills sparse areas from Kakao)
 bakeriesRouter.get("/", async (req, res) => {
   try {
     const search = typeof req.query.search === "string" ? req.query.search : "";
-    const rows = search ? await searchBakeries(search, 200) : await listAllBakeriesCached();
+    const rows = search ? await searchWithFill(search) : await listAllBakeriesCached();
     res.json(rows.map(toBakery));
   } catch (err) {
     console.error("GET /api/bakeries failed:", err);

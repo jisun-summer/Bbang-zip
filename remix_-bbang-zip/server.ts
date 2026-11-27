@@ -7,15 +7,14 @@ import { GoogleGenAI, Type, FunctionDeclaration } from "@google/genai";
 
 dotenv.config();
 
-// Initialize Gemini API Client
-const ai = new GoogleGenAI({
-  apiKey: process.env.GEMINI_API_KEY,
-  httpOptions: {
-    headers: {
-      'User-Agent': 'aistudio-build',
-    }
-  }
-});
+// Gemini API client (free tier). Model can be overridden with GEMINI_MODEL.
+const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+const GEMINI_MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+
+// Gemini free tier returns 429 when the per-minute/day quota is exhausted
+function isQuotaError(err: any) {
+  return err?.status === 429 || /RESOURCE_EXHAUSTED|quota/i.test(String(err?.message ?? ""));
+}
 
 const app = express();
 const PORT = 3000;
@@ -965,58 +964,6 @@ app.get("/api/naver-search-recommend", async (req, res) => {
   }
 });
 
-// Helper function to call Potens API (using claude-5-sonnet)
-async function callPotensApi(prompt: string, systemInstruction?: string): Promise<string> {
-  const apiKey = process.env.POTENS_API_KEY;
-  if (!apiKey) {
-    throw new Error("POTENS_API_KEY is not set");
-  }
-  
-  // claude-5-sonnet model has an impressive context window and understanding.
-  // We include systemInstruction inside the prompt formatted clearly.
-  const fullPrompt = systemInstruction 
-    ? `[SYSTEM INSTRUCTION]\n${systemInstruction}\n\n[USER PROMPT & DIALOGUE CONTEXT]\n${prompt}`
-    : prompt;
-
-  const response = await fetch("https://ai.potens.ai/api/chat", {
-    method: "POST",
-    headers: {
-      "Authorization": `Bearer ${apiKey}`,
-      "Content-Type": "application/json"
-    },
-    body: JSON.stringify({
-      prompt: fullPrompt,
-      model: "claude-5-sonnet"
-    })
-  });
-
-  if (!response.ok) {
-    const errorText = await response.text();
-    throw new Error(`Potens API error (Status ${response.status}): ${errorText}`);
-  }
-
-  const data: any = await response.json();
-  if (!data || typeof data.message !== "string") {
-    throw new Error("Invalid response format from Potens API");
-  }
-
-  return data.message;
-}
-
-// Robust helper to extract and parse JSON from Claude's markdown response blocks
-function parseCleanJson(text: string): any {
-  let clean = text.trim();
-  if (clean.startsWith("```json")) {
-    clean = clean.substring(7);
-  } else if (clean.startsWith("```")) {
-    clean = clean.substring(3);
-  }
-  if (clean.endsWith("```")) {
-    clean = clean.substring(0, clean.length - 3);
-  }
-  clean = clean.trim();
-  return JSON.parse(clean);
-}
 
 // 4.5. Naver Local Search API integration
 async function searchNaverLocal(query: string): Promise<any> {
@@ -1297,7 +1244,9 @@ ${bDetails}
     const contents: any[] = [];
     if (chatHistory && chatHistory.length > 0) {
       chatHistory.forEach((msg: any) => {
-        const role = msg.role === "assistant" ? "model" : "user";
+        const role = msg.role === "user" ? "user" : "model";
+        // Gemini expects the conversation to start with a user turn (skip the welcome message)
+        if (contents.length === 0 && role === "model") return;
         contents.push({
           role: role,
           parts: [{ text: msg.content }]
@@ -1310,27 +1259,15 @@ ${bDetails}
       parts: [{ text: userMessage || "나에게 어울리는 빵집과 메뉴를 강력히 추천해줘!" }]
     });
 
-    let answerText = "";
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: contents,
-        config: {
-          systemInstruction: systemPrompt
-        }
-      });
-      answerText = response.text || "";
-    } catch (geminiError: any) {
-      console.warn("Gemini API Error (Recommend), falling back to Potens API (Claude):", geminiError);
-      
-      let combinedPrompt = "";
-      if (chatHistory && chatHistory.length > 0) {
-        combinedPrompt += "대화 기록:\n" + chatHistory.map((m: any) => `${m.role === "assistant" ? "AI 빵비서" : "사용자"}: ${m.content}`).join("\n") + "\n\n";
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: contents,
+      config: {
+        systemInstruction: systemPrompt
       }
-      combinedPrompt += `사용자 메시지: ${userMessage || "나에게 어울리는 빵집과 메뉴를 강력히 추천해줘!"}`;
+    });
+    const answerText = response.text || "";
 
-      answerText = await callPotensApi(combinedPrompt, systemPrompt);
-    }
 
     // Detect actual bakery IDs that are mentioned in the AI's response text to avoid fake info exposure
     const detectedIds: string[] = [];
@@ -1347,6 +1284,9 @@ ${bDetails}
     });
   } catch (error: any) {
     console.error("AI Recommendation Error:", error);
+    if (isQuotaError(error)) {
+      return res.status(429).json({ error: "지금 AI 빵비서를 찾는 분이 많아요. 1~2분 뒤에 다시 시도해 주세요." });
+    }
     res.status(500).json({ error: "AI 빵비서 분석 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요." });
   }
 });
@@ -1434,34 +1374,25 @@ ${bDetails}
   "bakeryIds": ["선택된 베이커리 ID들을 순서대로 배열에 기재 (첫 번째는 지하철역 출발점)"]
 }`;
 
-    let parsedData: any = null;
-    try {
-      const response = await ai.models.generateContent({
-        model: "gemini-2.5-flash",
-        contents: "위 규칙에 부합하는 최고의 빵지순례 추천 코스 JSON을 설계해줘.",
-        config: {
-          systemInstruction: systemPrompt,
-          responseMimeType: "application/json"
-        }
-      });
-
-      if (!response.text) {
-        throw new Error("No text response received from Gemini.");
+    const response = await ai.models.generateContent({
+      model: GEMINI_MODEL,
+      contents: "위 규칙에 부합하는 최고의 빵지순례 추천 코스 JSON을 설계해줘.",
+      config: {
+        systemInstruction: systemPrompt,
+        responseMimeType: "application/json"
       }
-
-      parsedData = JSON.parse(response.text.trim());
-    } catch (geminiError: any) {
-      console.warn("Gemini API (Course) failed, falling back to Potens API (Claude):", geminiError);
-      const rawResponse = await callPotensApi(
-        "위 규칙에 부합하는 최고의 빵지순례 추천 코스 JSON을 설계해서 오직 JSON 형식으로만 응답해줘. 다른 앞뒤 텍스트는 절대 포함하지 말고 순수 JSON만 반환해.", 
-        systemPrompt
-      );
-      parsedData = parseCleanJson(rawResponse);
+    });
+    if (!response.text) {
+      throw new Error("No text response received from Gemini.");
     }
+    const parsedData = JSON.parse(response.text.trim());
 
     res.json(parsedData);
   } catch (error: any) {
     console.error("AI Course Recommendation Error:", error);
+    if (isQuotaError(error)) {
+      return res.status(429).json({ error: "지금 AI 빵비서를 찾는 분이 많아요. 1~2분 뒤에 다시 시도해 주세요." });
+    }
     res.status(500).json({ error: "AI 빵지순례 경로 추천 중 오류가 발생했습니다." });
   }
 });

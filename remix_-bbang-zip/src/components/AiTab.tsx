@@ -432,14 +432,15 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           }
         }
       } else {
-        throw new Error(data.error || "AI 대화 응답 실패");
+        // 429 = free-tier quota; the server message is safe to show as-is
+        throw Object.assign(new Error(data.error || "AI 대화 응답 실패"), { userFacing: response.status === 429 });
       }
     } catch (err: any) {
       console.error("AI Chat Error:", err);
       setChatHistory(prev => [...prev, {
         id: `bot-err-${Date.now()}`,
         role: "model",
-        content: "😢 AI 답변을 불러오는 중 오류가 발생했습니다. 잠시 후 다시 입력해 주세요."
+        content: err?.userFacing ? `😢 ${err.message}` : "😢 AI 답변을 불러오는 중 오류가 발생했습니다. 잠시 후 다시 입력해 주세요."
       }]);
     } finally {
       setChatLoading(false);
@@ -514,13 +515,13 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           }
         }
       } else {
-        throw new Error("올바른 JSON 코스 데이터가 반환되지 않았습니다.");
+        throw Object.assign(new Error(data.error || "올바른 JSON 코스 데이터가 반환되지 않았습니다."), { userFacing: response.status === 429 });
       }
     } catch (err: any) {
       console.error("Course Generation Error:", err);
       // Only set error message if data generation genuinely failed
       if (!generatedCourse) {
-        setCourseError("최적 노선 도출 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요!");
+        setCourseError(err?.userFacing ? err.message : "최적 노선 도출 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요!");
       }
     } finally {
       setCourseLoading(false);

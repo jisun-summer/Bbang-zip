@@ -77,11 +77,13 @@ export function rank(history: Map<string, { date: string; total: number }[]>): {
   const days = Math.min(...Array.from(history.values()).map((h) => h.length));
   const items: TrendItem[] = [];
   for (const [keyword, h] of history) {
-    const deltas = h.slice(1).map((p, i) => Math.max(0, p.total - h[i].total)); // new posts per day
+    // New posts per day; snapshots can skip days (server down), so divide by the date gap
+    const dayGap = (a: string, b: string) => Math.max(1, Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) || 1);
+    const deltas = h.slice(1).map((p, i) => Math.max(0, p.total - h[i].total) / dayGap(h[i].date, p.date));
     const last7 = deltas.slice(-7).reduce((a, b) => a + b, 0);
     const prev7 = deltas.slice(-14, -7).reduce((a, b) => a + b, 0);
     const prevTotal = h.length >= 2 ? h[h.length - 2].total : 0;
-    const newPosts = deltas.length ? deltas[deltas.length - 1] : null;
+    const newPosts = deltas.length ? Math.round(deltas[deltas.length - 1]) : null;
     items.push({
       keyword,
       total: h[h.length - 1].total,

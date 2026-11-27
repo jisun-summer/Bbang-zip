@@ -72,6 +72,17 @@ export async function getBakeriesByIds(ids: string[]): Promise<BakeryRow[]> {
   return data ?? [];
 }
 
+// The catalog only changes when the collector runs, so cache the full list briefly.
+const CATALOG_TTL_MS = 10 * 60 * 1000;
+let catalogCache: { rows: BakeryRow[]; expiresAt: number } | null = null;
+
+async function listAllBakeriesCached(): Promise<BakeryRow[]> {
+  if (catalogCache && catalogCache.expiresAt > Date.now()) return catalogCache.rows;
+  const rows = await listAllBakeries();
+  catalogCache = { rows, expiresAt: Date.now() + CATALOG_TTL_MS };
+  return rows;
+}
+
 async function listAllBakeries(): Promise<BakeryRow[]> {
   // PostgREST caps a single response at 1000 rows; page through the catalog
   const rows: BakeryRow[] = [];
@@ -94,7 +105,7 @@ export const bakeriesRouter = Router();
 bakeriesRouter.get("/", async (req, res) => {
   try {
     const search = typeof req.query.search === "string" ? req.query.search : "";
-    const rows = search ? await searchBakeries(search, 200) : await listAllBakeries();
+    const rows = search ? await searchBakeries(search, 200) : await listAllBakeriesCached();
     res.json(rows.map(toBakery));
   } catch (err) {
     console.error("GET /api/bakeries failed:", err);

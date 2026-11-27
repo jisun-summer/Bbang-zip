@@ -1,5 +1,6 @@
 import "dotenv/config";
 import express from "express";
+import compression from "compression";
 import path from "path";
 import { bakeriesRouter } from "./bakeries";
 import { aiRouter } from "./ai";
@@ -10,6 +11,7 @@ const isProd = process.env.NODE_ENV === "production";
 async function start() {
   const app = express();
   app.set("trust proxy", 1); // correct client IPs behind a hosting proxy (rate limiting)
+  app.use(compression());
   app.use(express.json({ limit: "100kb" }));
 
   app.use("/api/bakeries", bakeriesRouter);

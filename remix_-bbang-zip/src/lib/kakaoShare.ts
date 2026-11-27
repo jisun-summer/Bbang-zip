@@ -1,10 +1,10 @@
-const KAKAO_APP_KEY = "d5af9a7a31a7d007d711f8b7851aaed0";
+const KAKAO_APP_KEY = import.meta.env.VITE_KAKAO_JS_KEY;
 
 export function initKakao() {
   if (typeof window !== "undefined") {
     const Kakao = (window as any).Kakao;
     if (Kakao) {
-      if (!Kakao.isInitialized()) {
+      if (!Kakao.isInitialized() && KAKAO_APP_KEY) {
         try {
           Kakao.init(KAKAO_APP_KEY);
         } catch (err) {

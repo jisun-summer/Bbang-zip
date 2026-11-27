@@ -226,88 +226,32 @@ async function searchGooglePlaces(query: string): Promise<any[]> {
   return [];
 }
 
-async function searchKakaoLocal(query: string, req?: any): Promise<any[]> {
-  const kakaoApiKey = "d5af9a7a31a7d007d711f8b7851aaed0"; // From index.html, works perfectly as REST API key
-  
-  // Define registered/guaranteed domains
-  const guaranteedOrigins = [
-    "https://ais-dev-4ndfjxinuznwwlwrcbv43u-619338430415.asia-northeast1.run.app",
-    "https://ais-pre-4ndfjxinuznwwlwrcbv43u-619338430415.asia-northeast1.run.app",
-    "http://localhost:3000"
-  ];
-
-  // Pick incoming request origin, but if it is localhost, try the registered ones first!
-  let origin = guaranteedOrigins[0];
-  let referer = guaranteedOrigins[0] + "/";
-
-  if (req) {
-    let clientOrigin = "";
-    if (req.headers.origin) {
-      clientOrigin = req.headers.origin as string;
-    } else if (req.headers.referer) {
-      try {
-        const parsed = new URL(req.headers.referer);
-        clientOrigin = parsed.origin;
-      } catch (e) {}
-    }
-    
-    if (clientOrigin && !clientOrigin.includes("localhost") && clientOrigin !== "null") {
-      origin = clientOrigin;
-      referer = req.headers.referer || (clientOrigin + "/");
-    }
+// Kakao Local REST API (server-side only; key must stay in env, never shipped to the client)
+async function kakaoLocalKeyword(params: Record<string, string>): Promise<any[]> {
+  const restKey = process.env.KAKAO_REST_API_KEY;
+  if (!restKey) {
+    console.warn("[Kakao Local] KAKAO_REST_API_KEY is not set; skipping Kakao search.");
+    return [];
   }
-
+  const url = `https://dapi.kakao.com/v2/local/search/keyword.json?${new URLSearchParams(params)}`;
   try {
-    const cleanQuery = query.endsWith("빵집") || query.endsWith("베이커리") ? query : `${query} 빵집`;
-    const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent(cleanQuery)}&size=15`;
-    
-    // Try with resolved origin
-    const headers: Record<string, string> = {
-      "Authorization": `KakaoAK ${kakaoApiKey}`,
-      "Origin": origin,
-      "Referer": referer,
-      "KA": `sdk/1.0.0 os/javascript lang/ko device/web origin/${encodeURIComponent(origin)}`
-    };
-
-    const response = await fetch(url, { headers });
-    
-    if (response.ok) {
-      const data = await response.json();
-      if (data.documents && data.documents.length > 0) {
-        return data.documents;
-      }
-    } else {
+    const response = await fetch(url, { headers: { Authorization: `KakaoAK ${restKey}` } });
+    if (!response.ok) {
       const errText = await response.text().catch(() => "");
-      console.warn(`[Kakao Local Search] API error with origin ${origin}: ${response.status} - ${errText}`);
-      
-      // Retry with fallback domains
-      for (const fallbackOrigin of guaranteedOrigins) {
-        if (fallbackOrigin === origin) continue; // Skip if we already tried it
-        
-        try {
-          const retryHeaders = {
-            "Authorization": `KakaoAK ${kakaoApiKey}`,
-            "Origin": fallbackOrigin,
-            "Referer": fallbackOrigin + "/",
-            "KA": `sdk/1.0.0 os/javascript lang/ko device/web origin/${encodeURIComponent(fallbackOrigin)}`
-          };
-          
-          const retryRes = await fetch(url, { headers: retryHeaders });
-          if (retryRes.ok) {
-            const data = await retryRes.json();
-            if (data.documents && data.documents.length > 0) {
-              return data.documents;
-            }
-          }
-        } catch (retryErr) {
-          console.error(`[Kakao Local Search Fallback] Failed for ${fallbackOrigin}:`, retryErr);
-        }
-      }
+      console.warn(`[Kakao Local] API error: ${response.status} - ${errText}`);
+      return [];
     }
+    const data = await response.json();
+    return data.documents || [];
   } catch (err) {
-    console.error("[Kakao Local Search] Failed to search Kakao Local:", err);
+    console.error("[Kakao Local] Request failed:", err);
+    return [];
   }
-  return [];
+}
+
+async function searchKakaoLocal(query: string, _req?: any): Promise<any[]> {
+  const cleanQuery = query.endsWith("빵집") || query.endsWith("베이커리") ? query : `${query} 빵집`;
+  return kakaoLocalKeyword({ query: cleanQuery, size: "15" });
 }
 
 // Preload famous national bakeries into the in-memory array to make the list extremely rich from start!
@@ -404,80 +348,8 @@ async function preloadNationalBakeries() {
 }
 
 // Coordinate-based Kakao Local Search helper
-async function searchKakaoLocalByCoords(lat: number, lng: number, radius = 5000, req?: express.Request) {
-  const kakaoApiKey = "d5af9a7a31a7d007d711f8b7851aaed0";
-  const guaranteedOrigins = [
-    "https://ais-dev-4ndfjxinuznwwlwrcbv43u-619338430415.asia-northeast1.run.app",
-    "https://ais-pre-4ndfjxinuznwwlwrcbv43u-619338430415.asia-northeast1.run.app",
-    "http://localhost:3000"
-  ];
-
-  let origin = guaranteedOrigins[0];
-  let referer = guaranteedOrigins[0] + "/";
-
-  if (req) {
-    let clientOrigin = "";
-    if (req.headers.origin) {
-      clientOrigin = req.headers.origin as string;
-    } else if (req.headers.referer) {
-      try {
-        const parsed = new URL(req.headers.referer);
-        clientOrigin = parsed.origin;
-      } catch (e) {}
-    }
-    
-    if (clientOrigin && !clientOrigin.includes("localhost") && clientOrigin !== "null") {
-      origin = clientOrigin;
-      referer = req.headers.referer || (clientOrigin + "/");
-    }
-  }
-
-  const url = `https://dapi.kakao.com/v2/local/search/keyword.json?query=${encodeURIComponent("빵집")}&x=${lng}&y=${lat}&radius=${radius}&size=15`;
-
-  try {
-    const headers: Record<string, string> = {
-      "Authorization": `KakaoAK ${kakaoApiKey}`,
-      "Origin": origin,
-      "Referer": referer,
-      "KA": `sdk/1.0.0 os/javascript lang/ko device/web origin/${encodeURIComponent(origin)}`
-    };
-
-    const response = await fetch(url, { headers });
-    if (response.ok) {
-      const data = await response.json();
-      return data.documents || [];
-    } else {
-      const errText = await response.text().catch(() => "");
-      console.warn(`[Kakao Local Coords] Error with origin ${origin}: ${response.status} - ${errText}`);
-      
-      // Retry with fallback domains
-      for (const fallbackOrigin of guaranteedOrigins) {
-        if (fallbackOrigin === origin) continue; // Skip if we already tried it
-        
-        try {
-          const retryHeaders = {
-            "Authorization": `KakaoAK ${kakaoApiKey}`,
-            "Origin": fallbackOrigin,
-            "Referer": fallbackOrigin + "/",
-            "KA": `sdk/1.0.0 os/javascript lang/ko device/web origin/${encodeURIComponent(fallbackOrigin)}`
-          };
-          
-          const retryRes = await fetch(url, { headers: retryHeaders });
-          if (retryRes.ok) {
-            const data = await retryRes.json();
-            if (data.documents && data.documents.length > 0) {
-              return data.documents;
-            }
-          }
-        } catch (retryErr) {
-          console.error(`[Kakao Local Coords Fallback] Failed for ${fallbackOrigin}:`, retryErr);
-        }
-      }
-    }
-  } catch (err) {
-    console.error("[Kakao Local Coords] Failed to search:", err);
-  }
-  return [];
+async function searchKakaoLocalByCoords(lat: number, lng: number, radius = 5000, _req?: express.Request) {
+  return kakaoLocalKeyword({ query: "빵집", x: String(lng), y: String(lat), radius: String(radius), size: "15" });
 }
 
 // Trigger preload on server start with a slight delay
@@ -1146,7 +1018,10 @@ app.get("/api/naver-search-recommend", async (req, res) => {
 
 // Helper function to call Potens API (using claude-5-sonnet)
 async function callPotensApi(prompt: string, systemInstruction?: string): Promise<string> {
-  const apiKey = process.env.POTENS_API_KEY || "sk-GeTkeqTQbxkHvuMAuZVr8Qlqn0YkwSxASisGTMRwSdHOrSGP";
+  const apiKey = process.env.POTENS_API_KEY;
+  if (!apiKey) {
+    throw new Error("POTENS_API_KEY is not set");
+  }
   
   // claude-5-sonnet model has an impressive context window and understanding.
   // We include systemInstruction inside the prompt formatted clearly.

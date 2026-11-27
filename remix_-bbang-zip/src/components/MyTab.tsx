@@ -24,6 +24,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { Bakery, UserProfile, CustomList } from "../types";
+import BakeryImage from "./BakeryImage";
 import { addComment, deletePost, isGuestUid, listPosts, setPostLike } from "../lib/db";
 import { BreadcrumbShareModal } from "./BreadcrumbShareModal";
 import TermsDetail from "./TermsDetail";
@@ -678,15 +679,7 @@ export default function MyTab({
                     className="p-4 flex gap-3 cursor-pointer hover:bg-surface-container-low/30 transition-colors"
                     title="선택 시 베이커리 상세 페이지로 이동합니다"
                   >
-                    <img 
-                      src={bakery.image} 
-                      alt={bakery.name}
-                      referrerPolicy="no-referrer"
-                      onError={(e) => {
-                        e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                      }}
-                      className="w-16 h-16 object-cover rounded-lg shrink-0 border border-hairline"
-                    />
+                    <BakeryImage src={bakery.image} alt={bakery.name} className="w-16 h-16 object-cover rounded-lg shrink-0 border border-hairline" />
                     <div className="min-w-0 flex-1">
                       <div className="flex items-center justify-between gap-1">
                         <h4 className="text-xs font-bold text-on-surface truncate">{bakery.name}</h4>

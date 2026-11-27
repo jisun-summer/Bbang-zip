@@ -168,12 +168,43 @@ export async function naverBakeries(query: string, area: string, tag?: string): 
   return rows;
 }
 
+/** Serve a remote image through Naver's thumbnail server at a card-friendly size (~750px wide). */
+export const naverResized = (originalUrl: string) =>
+  `https://search.pstatic.net/common/?src=${encodeURIComponent(originalUrl)}&type=w750`;
+
+/**
+ * Pick a photo of *this* shop from Naver image search, or none.
+ *   1. Naver Place photos (host ldb-phinf, title exactly the shop name)
+ *   2. Posts whose title contains the full shop name
+ * Anything else (e.g. "해브케이크" → posts about "아이해브어드림") is rejected: no photo beats a wrong photo.
+ * Tall screenshots (menus, phone captures) and tiny images are skipped.
+ */
 export async function naverImage(row: Pick<CatalogRow, "name" | "area">) {
   const url = `https://openapi.naver.com/v1/search/image?${new URLSearchParams({
-    query: `${row.name} ${row.area}`, display: "1", filter: "medium",
+    query: `${row.name} ${row.area}`, display: "20",
   })}`;
-  const it = (await getJson(url, naverHeaders())).items?.[0];
-  return { image_url: (it?.thumbnail || it?.link || null) as string | null, image_source_url: (it?.link || null) as string | null };
+  const items: any[] = (await getJson(url, naverHeaders())).items ?? [];
+  const name = normName(row.name);
+
+  const scored = items
+    .map((it) => {
+      const title = normName(it.title ?? "");
+      const host = (() => { try { return new URL(it.link).hostname; } catch { return ""; } })();
+      const w = Number(it.sizewidth) || 0, h = Number(it.sizeheight) || 0;
+      let score = 0;
+      if (host === "ldb-phinf.pstatic.net" && title === name) score = 3;
+      else if (name.length >= 3 && title.includes(name)) score = 2; // 2-letter names ("본디") only via exact Place photos
+      if (w < 400 || h < 300 || h / Math.max(w, 1) > 1.6) score = 0;
+      return { it, score };
+    })
+    .filter((c) => c.score > 0)
+    .sort((a, b) => b.score - a.score);
+
+  const best = scored[0]?.it;
+  return {
+    image_url: best ? naverResized(best.link) : null,
+    image_source_url: (best?.link ?? null) as string | null,
+  };
 }
 
 // ------------------------------------------------------------------ merge

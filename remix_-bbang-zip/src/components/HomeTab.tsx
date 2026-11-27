@@ -20,6 +20,7 @@ import {
 } from "lucide-react";
 import { motion } from "motion/react";
 import { Bakery, Course, UserProfile, CustomList } from "../types";
+import BakeryImage from "./BakeryImage";
 import { BreadTrend, fetchBreadTrend } from "../lib/trends";
 import { getBakeryEmoji } from "./MapTab";
 import { BreadcrumbShareModal } from "./BreadcrumbShareModal";
@@ -416,15 +417,7 @@ export default function HomeTab({
                     >
                       {/* Bakery Image */}
                       <div className="relative h-24 sm:h-28 w-full cursor-pointer" onClick={() => onSelectBakery(bakery)}>
-                        <img
-                          src={bakery.image}
-                          alt={bakery.name}
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                          }}
-                          className="w-full h-full object-cover"
-                        />
+                        <BakeryImage src={bakery.image} alt={bakery.name} className="w-full h-full object-cover" />
                         <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
                         
                         {/* Heart Bookmark */}
@@ -585,15 +578,7 @@ export default function HomeTab({
                   >
                     {/* Bakery Image */}
                     <div className="relative h-24 sm:h-28 w-full cursor-pointer" onClick={() => onSelectBakery(bakery)}>
-                      <img
-                        src={bakery.image}
-                        alt={bakery.name}
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                        }}
-                        className="w-full h-full object-cover"
-                      />
+                      <BakeryImage src={bakery.image} alt={bakery.name} className="w-full h-full object-cover" />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/10 to-transparent"></div>
                       
                       {/* Heart Bookmark */}

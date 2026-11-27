@@ -11,6 +11,7 @@ import {
   MessageSquare
 } from "lucide-react";
 import { Bakery, Course, UserProfile } from "../types";
+import BakeryImage from "./BakeryImage";
 import {
   deleteChatSession,
   deleteCourseSession,
@@ -812,12 +813,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                                     onClick={() => onSelectBakery && onSelectBakery(b)}
                                     className="flex gap-2.5 bg-white border border-hairline hover:border-primary/40 rounded-xl p-2.5 min-w-[210px] max-w-[230px] shrink-0 cursor-pointer transition-all hover:shadow-xs active:scale-98"
                                   >
-                                    <img
-                                      src={b.image}
-                                      alt={b.name}
-                                      referrerPolicy="no-referrer"
-                                      className="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0"
-                                    />
+                                    <BakeryImage src={b.image} alt={b.name} className="w-12 h-12 rounded-lg object-cover bg-surface-container shrink-0" />
                                     <div className="min-w-0 flex flex-col justify-between">
                                       <div>
                                         <h4 className="font-bold text-[11px] text-on-surface truncate leading-tight">

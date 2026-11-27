@@ -28,6 +28,7 @@ import {
   TrendingUp
 } from "lucide-react";
 import { Bakery, Course, UserProfile } from "../types";
+import BakeryImage from "./BakeryImage";
 import { CATEGORIES_LIST } from "../data/categories";
 import { matchesPlace } from "../lib/placeMatch";
 import { BreadTrend, fetchBreadTrend } from "../lib/trends";
@@ -481,7 +482,7 @@ function MapDetailPanel({
                         {bObj.categories.includes("지하철역") || bObj.categories.includes("출발점") ? (
                           <span className="text-base">🚇</span>
                         ) : (
-                          <img src={bObj.image} alt={bObj.name} className="w-full h-full object-cover" />
+                          <BakeryImage src={bObj.image} alt={bObj.name} className="w-full h-full object-cover" />
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
@@ -542,15 +543,7 @@ function MapDetailPanel({
                   className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-hairline shrink-0 relative group cursor-pointer shadow-xs"
                   onClick={() => { if (onSelectBakery) onSelectBakery(selectedBakery); }}
                 >
-                  <img
-                    src={selectedBakery.image}
-                    alt={selectedBakery.name}
-                    referrerPolicy="no-referrer"
-                    onError={(e) => {
-                      e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                    }}
-                    className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                  />
+                  <BakeryImage src={selectedBakery.image} alt={selectedBakery.name} className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105" />
                 </div>
 
                 {/* Text info */}
@@ -632,15 +625,7 @@ function MapDetailPanel({
                   <div className="flex flex-col sm:flex-row gap-2">
                     {selectedBakery.representativeMenu.slice(0, 2).map((m) => (
                       <div key={m.id} className="flex-1 flex items-center gap-2 bg-white p-2 rounded-xl border border-black/5 shadow-3xs min-w-0">
-                        <img
-                          src={m.image}
-                          alt={m.name}
-                          referrerPolicy="no-referrer"
-                          onError={(e) => {
-                            e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                          }}
-                          className="w-10 h-10 object-cover rounded-lg border border-black/5 shrink-0"
-                        />
+                        <BakeryImage src={m.image} alt={m.name} className="w-10 h-10 object-cover rounded-lg border border-black/5 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <span className="font-extrabold text-[10px] text-black block truncate">{m.name}</span>
                           <span className="text-[9px] font-mono font-black text-[#fc4c02] block mt-0.5">{m.price.toLocaleString()}원</span>
@@ -701,15 +686,7 @@ function MapDetailPanel({
                   >
                     {/* Thumbnail without Rank Badge */}
                     <div className="relative w-16 h-16 rounded-xl overflow-hidden border border-hairline shrink-0 shadow-2xs">
-                      <img
-                        src={bakery.image}
-                        alt={bakery.name}
-                        referrerPolicy="no-referrer"
-                        onError={(e) => {
-                          e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                        }}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
+                      <BakeryImage src={bakery.image} alt={bakery.name} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
                     </div>
 
                     {/* Info */}
@@ -809,15 +786,7 @@ function MapDetailPanel({
                       >
                         {/* Bakery Image */}
                         <div className="relative h-16 w-full">
-                          <img
-                            src={bakery.image}
-                            alt={bakery.name}
-                            referrerPolicy="no-referrer"
-                            onError={(e) => {
-                              e.currentTarget.src = "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=600&auto=format&fit=crop&q=80";
-                            }}
-                            className="w-full h-full object-cover"
-                          />
+                          <BakeryImage src={bakery.image} alt={bakery.name} className="w-full h-full object-cover" />
                           <div className="absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-transparent"></div>
 
                           {/* Heart Bookmark */}

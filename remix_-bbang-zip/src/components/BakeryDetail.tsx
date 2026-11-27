@@ -19,8 +19,7 @@ import {
 } from "lucide-react";
 import { Bakery, UserProfile } from "../types";
 import { getBakeryEmoji } from "./MapTab";
-import { db } from "../lib/firebase";
-import { doc, getDoc } from "firebase/firestore";
+import { fetchMyRating } from "../lib/db";
 import { shareBakeryToKakao } from "../lib/kakaoShare";
 
 interface BakeryDetailProps {
@@ -51,15 +50,9 @@ export default function BakeryDetail({
     if (user && !user.uid.startsWith("guest-")) {
       const fetchUserRating = async () => {
         try {
-          const ratingId = `${user.uid}_${bakery.id}`;
-          const ratingSnap = await getDoc(doc(db, "bakeryRatings", ratingId));
-          if (ratingSnap.exists()) {
-            setUserRating(ratingSnap.data().rating);
-          } else {
-            setUserRating(0);
-          }
+          setUserRating(await fetchMyRating(user.uid, bakery.id));
         } catch (err) {
-          console.warn("Failed to fetch user rating from Firestore:", err);
+          console.warn("Failed to fetch user rating:", err);
         }
       };
       fetchUserRating();

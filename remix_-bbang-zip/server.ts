@@ -25,40 +25,6 @@ app.use(express.json());
 // Seed data storage (in-memory for the session)
 let bakeries = [...INITIAL_BAKERIES];
 let courses = [...INITIAL_COURSES];
-let posts: any[] = [
-  {
-    id: "post-1",
-    category: "빵수다",
-    title: "망원동 소금빵 찐맛집 추천합니다!",
-    content: "오늘 '망원 솔트 브레드' 다녀왔는데 게랑드 버터 소금빵 진짜 대박이네요... 한 입 물자마자 퍼지는 버터 풍미랑 바작바작한 소금 식감이 미쳤습니다. 망원동 오시는 분들은 무조건 들러보세요!!",
-    authorId: "user-123",
-    authorNickname: "소금빵러버",
-    createdAt: new Date(Date.now() - 3600000 * 3).toISOString(), // 3 hours ago
-    likes: ["user-999"],
-    comments: [
-      {
-        id: "comment-1",
-        postId: "post-1",
-        authorId: "user-456",
-        authorNickname: "밀가루요정",
-        content: "거기 명란 감태 소금빵도 진짜 맛있어요! 감태향 엄청 은은해요.",
-        createdAt: new Date(Date.now() - 3600000 * 2).toISOString()
-      }
-    ]
-  },
-  {
-    id: "post-2",
-    category: "빵메이트",
-    title: "이번주 토요일 오전에 망원동 빵투어 돌으실 빵메이트 구합니다",
-    content: "혼자 가면 다양하게 못 시켜 먹어서 너무 슬퍼요 ㅠㅠ 주말 오전에 베이글 벙커 들렀다가 타르트 포레까지 도보로 가볍게 투어하실 분! 20~30대 여성 빵순이 환영합니다. 편하게 댓글 남겨주세요!",
-    authorId: "user-456",
-    authorNickname: "밀가루요정",
-    createdAt: new Date(Date.now() - 3600000 * 24).toISOString(), // 1 day ago
-    likes: [],
-    comments: []
-  }
-];
-
 // ----------------------------------------------------
 // API Endpoints
 // ----------------------------------------------------
@@ -741,23 +707,6 @@ app.get("/api/bakeries/:id/google-photos", async (req, res) => {
     console.error("Google photos alias API error:", err);
     res.status(500).json({ error: err.message });
   }
-});
-
-// 3. Increment Bookmark Count
-app.post("/api/bakeries/:id/bookmark", (req, res) => {
-  const { userId, action } = req.body; // action: 'add' | 'remove'
-  const index = bakeries.findIndex(b => b.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: "베이커리를 찾을 수 없습니다." });
-  }
-
-  if (action === "add") {
-    bakeries[index].bookmarkCount += 1;
-  } else if (action === "remove" && bakeries[index].bookmarkCount > 0) {
-    bakeries[index].bookmarkCount -= 1;
-  }
-
-  res.json({ success: true, bookmarkCount: bakeries[index].bookmarkCount });
 });
 
 // 4. Get Courses
@@ -1544,89 +1493,6 @@ app.get("/api/naver-search-recommend", async (req, res) => {
   }
 });
 
-// 7. Community CRUD Endpoints (FEAT-12)
-app.get("/api/posts", (req, res) => {
-  res.json(posts);
-});
-
-app.post("/api/posts", (req, res) => {
-  const { category, title, content, authorId, authorNickname } = req.body;
-  if (!title || !content || !authorNickname) {
-    return res.status(400).json({ error: "제목, 내용, 작성자 정보는 필수입니다." });
-  }
-
-  const newPost = {
-    id: `post-${Date.now()}`,
-    category: category || "빵수다",
-    title,
-    content,
-    authorId: authorId || "anonymous",
-    authorNickname,
-    createdAt: new Date().toISOString(),
-    likes: [],
-    comments: []
-  };
-
-  posts.unshift(newPost);
-  res.json(newPost);
-});
-
-app.delete("/api/posts/:id", (req, res) => {
-  const { authorId } = req.body;
-  const index = posts.findIndex(p => p.id === req.params.id);
-  if (index === -1) {
-    return res.status(404).json({ error: "게시글을 찾을 수 없습니다." });
-  }
-
-  // Allow deletion if anonymous or author matches
-  if (posts[index].authorId !== "anonymous" && posts[index].authorId !== authorId) {
-    return res.status(403).json({ error: "본인이 작성한 글만 삭제할 수 있습니다." });
-  }
-
-  posts.splice(index, 1);
-  res.json({ success: true });
-});
-
-app.post("/api/posts/:id/like", (req, res) => {
-  const { userId } = req.body;
-  const post = posts.find(p => p.id === req.params.id);
-  if (!post) {
-    return res.status(404).json({ error: "게시글을 찾을 수 없습니다." });
-  }
-
-  const likeIndex = post.likes.indexOf(userId);
-  if (likeIndex === -1) {
-    post.likes.push(userId);
-  } else {
-    post.likes.splice(likeIndex, 1);
-  }
-
-  res.json({ success: true, likes: post.likes });
-});
-
-app.post("/api/posts/:id/comments", (req, res) => {
-  const { content, authorId, authorNickname } = req.body;
-  const post = posts.find(p => p.id === req.params.id);
-  if (!post) {
-    return res.status(404).json({ error: "게시글을 찾을 수 없습니다." });
-  }
-
-  const newComment = {
-    id: `comment-${Date.now()}`,
-    postId: post.id,
-    authorId: authorId || "anonymous",
-    authorNickname: authorNickname || "익명빵순이",
-    content,
-    createdAt: new Date().toISOString()
-  };
-
-  post.comments.push(newComment);
-  res.json(newComment);
-});
-
-
-// ----------------------------------------------------
-// Vite and Static Serving Config
 // ----------------------------------------------------
 
 async function startServer() {

@@ -13,6 +13,7 @@ import {
   Send 
 } from "lucide-react";
 import { Post, Comment, UserProfile } from "../types";
+import { addComment, createPost, deletePost, isGuestUid, listPosts, setPostLike } from "../lib/db";
 
 interface CommunityTabProps {
   user: UserProfile | null;
@@ -41,14 +42,12 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
     fetchPosts();
   }, []);
 
+  const isMember = !!user && !isGuestUid(user.uid);
+
   const fetchPosts = async () => {
     setLoading(true);
     try {
-      const response = await fetch("/api/posts");
-      const data = await response.json();
-      if (response.ok) {
-        setPosts(data);
-      }
+      setPosts(await listPosts());
     } catch (err) {
       console.error("Error fetching posts:", err);
     } finally {
@@ -58,7 +57,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
 
   const handleCreatePost = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!user || !isMember) {
       onOpenAuth();
       return;
     }
@@ -66,27 +65,19 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
 
     setWriteLoading(true);
     try {
-      const response = await fetch("/api/posts", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          category: newPostCategory,
-          title: newTitle,
-          content: newContent,
-          authorId: user.uid,
-          authorNickname: user.nickname
-        })
+      await createPost({
+        category: newPostCategory,
+        title: newTitle.trim(),
+        content: newContent.trim(),
+        authorNickname: user.nickname
       });
-
-      const data = await response.json();
-      if (response.ok) {
-        setPosts(prev => [data, ...prev]);
-        setNewTitle("");
-        setNewContent("");
-        setShowWriteForm(false);
-      }
+      setNewTitle("");
+      setNewContent("");
+      setShowWriteForm(false);
+      await fetchPosts();
     } catch (err) {
       console.error(err);
+      alert("게시글 등록에 실패했습니다. 잠시 후 다시 시도해 주세요.");
     } finally {
       setWriteLoading(false);
     }
@@ -96,45 +87,36 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
     if (!window.confirm("이 소중한 게시글을 정말로 삭제할까요?")) return;
 
     try {
-      const response = await fetch(`/api/posts/${postId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ authorId: user?.uid || "anonymous" })
-      });
-
-      if (response.ok) {
-        setPosts(prev => prev.filter(p => p.id !== postId));
-      }
+      await deletePost(postId);
+      setPosts(prev => prev.filter(p => p.id !== postId));
     } catch (err) {
       console.error(err);
     }
   };
 
   const handleLikePost = async (postId: string) => {
-    if (!user) {
+    if (!user || !isMember) {
       onOpenAuth();
       return;
     }
 
-    try {
-      const response = await fetch(`/api/posts/${postId}/like`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user.uid })
-      });
+    const post = posts.find(p => p.id === postId);
+    if (!post) return;
+    const liked = post.likes.includes(user.uid);
+    const nextLikes = liked ? post.likes.filter(id => id !== user.uid) : [...post.likes, user.uid];
 
-      const data = await response.json();
-      if (response.ok) {
-        setPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: data.likes } : p));
-      }
+    setPosts(prev => prev.map(p => (p.id === postId ? { ...p, likes: nextLikes } : p)));
+    try {
+      await setPostLike(postId, user.uid, !liked);
     } catch (err) {
       console.error(err);
+      setPosts(prev => prev.map(p => (p.id === postId ? { ...p, likes: post.likes } : p)));
     }
   };
 
   const handleCreateComment = async (postId: string, e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!user || !isMember) {
       onOpenAuth();
       return;
     }
@@ -143,28 +125,10 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
     if (!text || !text.trim()) return;
 
     try {
-      const response = await fetch(`/api/posts/${postId}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: text,
-          authorId: user.uid,
-          authorNickname: user.nickname
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        setPosts(prev => prev.map(p => {
-          if (p.id === postId) {
-            return { ...p, comments: [...p.comments, data] };
-          }
-          return p;
-        }));
-        setCommentTexts(prev => ({ ...prev, [postId]: "" }));
-        // Ensure expanded
-        setExpandedComments(prev => ({ ...prev, [postId]: true }));
-      }
+      await addComment(postId, text.trim(), user.nickname);
+      setCommentTexts(prev => ({ ...prev, [postId]: "" }));
+      setExpandedComments(prev => ({ ...prev, [postId]: true }));
+      await fetchPosts();
     } catch (err) {
       console.error(err);
     }
@@ -219,7 +183,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
 
         <button
           onClick={() => {
-            if (!user) {
+            if (!isMember) {
               onOpenAuth();
             } else {
               setShowWriteForm(!showWriteForm);
@@ -233,7 +197,7 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
       </div>
 
       {/* Writing form (FEAT-12) */}
-      {showWriteForm && user && (
+      {showWriteForm && isMember && (
         <form onSubmit={handleCreatePost} className="bg-white border border-hairline rounded-[24px] p-5 space-y-4 shadow-md animate-slide-up">
           <div className="flex items-center justify-between border-b border-hairline pb-3">
             <h3 className="text-xs font-bold text-on-surface">새로운 게시글 등록</h3>
@@ -438,13 +402,13 @@ export default function CommunityTab({ user, onOpenAuth }: CommunityTabProps) {
                         type="text"
                         value={commentTexts[post.id] || ""}
                         onChange={e => handleCommentTextChange(post.id, e.target.value)}
-                        placeholder={user ? "따뜻한 댓글을 남겨 동네 단골들과 소통해 보세요..." : "로그인 후 댓글 작성이 가능합니다."}
-                        disabled={!user}
+                        placeholder={isMember ? "따뜻한 댓글을 남겨 동네 단골들과 소통해 보세요..." : "로그인 후 댓글 작성이 가능합니다."}
+                        disabled={!isMember}
                         className="grow bg-white text-on-surface border border-hairline focus:border-primary focus:ring-1 focus:ring-primary focus:outline-hidden rounded-lg px-3 py-2 text-xs transition-colors font-medium"
                       />
                       <button
                         type="submit"
-                        disabled={!user || !(commentTexts[post.id] || "").trim()}
+                        disabled={!isMember || !(commentTexts[post.id] || "").trim()}
                         className="p-2.5 bg-primary text-white rounded-lg hover:opacity-90 transition-all disabled:opacity-40 cursor-pointer active:scale-95"
                       >
                         <Send size={12} />

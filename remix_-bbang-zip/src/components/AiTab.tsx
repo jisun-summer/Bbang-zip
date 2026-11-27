@@ -11,8 +11,15 @@ import {
   MessageSquare
 } from "lucide-react";
 import { Bakery, Course, UserProfile } from "../types";
-import { collection, query, getDocs, setDoc, updateDoc, deleteDoc, doc, orderBy, serverTimestamp } from "firebase/firestore";
-import { db, handleFirestoreError, OperationType } from "../lib/firebase";
+import {
+  deleteChatSession,
+  deleteCourseSession,
+  isGuestUid,
+  listChatSessions,
+  listCourseSessions,
+  saveChatSession,
+  saveCourseSession
+} from "../lib/db";
 
 interface AiTabProps {
   bakeries: Bakery[];
@@ -72,7 +79,7 @@ export default function AiTab({
 
   const chatEndRef = useRef<HTMLDivElement>(null);
 
-  // Firestore Sessions States
+  // AI Sessions States
   const [chatSessions, setChatSessions] = useState<ChatSession[]>([]);
   const [courseSessions, setCourseSessions] = useState<CourseSession[]>([]);
   const [activeChatSessionId, setActiveChatSessionId] = useState<string | null>(null);
@@ -147,48 +154,16 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
         if (cachedChats.length > 0) setChatSessions(cachedChats);
         if (cachedCourses.length > 0) setCourseSessions(cachedCourses);
 
-        // Optional Firestore fetch if logged in with real account
-        if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-          const chatColRef = collection(db, `users/${user.uid}/chatSessions`);
-          const chatQuery = query(chatColRef, orderBy("updatedAt", "desc"));
-          const chatSnap = await getDocs(chatQuery).catch(() => null);
-
-          if (chatSnap) {
-            const chats: ChatSession[] = [];
-            chatSnap.forEach((docSnap) => {
-              const data = docSnap.data();
-              if (isWithin7Days(data.updatedAt || data.createdAt)) {
-                chats.push({
-                  id: docSnap.id,
-                  title: data.title || "새로운 대화",
-                  messages: data.messages || [],
-                  createdAt: data.createdAt,
-                  updatedAt: data.updatedAt
-                });
-              }
-            });
-            if (chats.length > 0) cachedChats = chats;
-          }
-
-          const courseColRef = collection(db, `users/${user.uid}/courseSessions`);
-          const courseQuery = query(courseColRef, orderBy("updatedAt", "desc"));
-          const courseSnap = await getDocs(courseQuery).catch(() => null);
-
-          if (courseSnap) {
-            const coursesList: CourseSession[] = [];
-            courseSnap.forEach((docSnap) => {
-              const data = docSnap.data();
-              if (isWithin7Days(data.updatedAt || data.createdAt)) {
-                coursesList.push({
-                  id: docSnap.id,
-                  theme: data.theme || "",
-                  course: data.course || null,
-                  createdAt: data.createdAt,
-                  updatedAt: data.updatedAt
-                });
-              }
-            });
-            if (coursesList.length > 0) cachedCourses = coursesList;
+        // Server copy (Supabase) wins over the local cache for signed-in users
+        if (!isGuestUid(user.uid)) {
+          try {
+            const [chats, coursesList] = await Promise.all([listChatSessions(), listCourseSessions()]);
+            const recentChats = (chats as ChatSession[]).filter(c => isWithin7Days(c.updatedAt || c.createdAt));
+            const recentCourses = (coursesList as CourseSession[]).filter(c => isWithin7Days(c.updatedAt || c.createdAt));
+            if (recentChats.length > 0) cachedChats = recentChats;
+            if (recentCourses.length > 0) cachedCourses = recentCourses;
+          } catch (err) {
+            console.warn("Failed to load AI sessions:", err);
           }
         }
 
@@ -343,8 +318,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
     if (!window.confirm("이 대화 기록을 삭제하시겠습니까?")) return;
 
     try {
-      const docRef = doc(db, `users/${user.uid}/chatSessions`, sessionId);
-      await deleteDoc(docRef).catch(err => handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/chatSessions/${sessionId}`));
+      if (user && !isGuestUid(user.uid)) await deleteChatSession(sessionId);
 
       setChatSessions(prev => prev.filter(s => s.id !== sessionId));
       if (activeChatSessionId === sessionId) {
@@ -361,8 +335,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
     if (!window.confirm("이 코스 이력을 삭제하시겠습니까?")) return;
 
     try {
-      const docRef = doc(db, `users/${user.uid}/courseSessions`, sessionId);
-      await deleteDoc(docRef).catch(err => handleFirestoreError(err, OperationType.DELETE, `users/${user.uid}/courseSessions/${sessionId}`));
+      if (user && !isGuestUid(user.uid)) await deleteCourseSession(sessionId);
 
       setCourseSessions(prev => prev.filter(s => s.id !== sessionId));
       if (activeCourseSessionId === sessionId) {
@@ -449,27 +422,13 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           // Save to LocalStorage immediately per account
           localStorage.setItem(getSessionStorageKey(user.uid, "chat"), JSON.stringify(updatedSessions));
 
-          // Optional Firestore sync
-          if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-            try {
-              const docRef = doc(db, `users/${user.uid}/chatSessions`, sessionId);
-              if (!activeChatSessionId) {
-                await setDoc(docRef, {
-                  id: sessionId,
-                  title,
-                  messages: finalHistory,
-                  createdAt: serverTimestamp(),
-                  updatedAt: serverTimestamp()
-                }).catch(err => console.warn("Firestore chat session save bypassed:", err));
-              } else {
-                await updateDoc(docRef, {
-                  messages: finalHistory,
-                  updatedAt: serverTimestamp()
-                }).catch(err => console.warn("Firestore chat session update bypassed:", err));
-              }
-            } catch (fsErr) {
-              console.warn("Firestore chat session background sync failed:", fsErr);
-            }
+          if (!isGuestUid(user.uid)) {
+            saveChatSession({
+              id: sessionId,
+              title: updatedSessions.find(cs => cs.id === sessionId)?.title ?? title,
+              messages: finalHistory
+            })
+              .catch(err => console.warn("Chat session sync failed:", err));
           }
         }
       } else {
@@ -549,19 +508,9 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
           setCourseSessions(updatedCourses);
           localStorage.setItem(getSessionStorageKey(user.uid, "course"), JSON.stringify(updatedCourses));
 
-          if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-            try {
-              const docRef = doc(db, `users/${user.uid}/courseSessions`, sessionId);
-              await setDoc(docRef, {
-                id: sessionId,
-                theme: customTheme,
-                course: newCourse,
-                createdAt: serverTimestamp(),
-                updatedAt: serverTimestamp()
-              }).catch(err => console.warn("Firestore course session save bypassed:", err));
-            } catch (fsErr) {
-              console.warn("Firestore course session background sync error:", fsErr);
-            }
+          if (!isGuestUid(user.uid)) {
+            saveCourseSession({ id: sessionId, theme: customTheme, course: newCourse })
+              .catch(err => console.warn("Course session sync failed:", err));
           }
         }
       } else {

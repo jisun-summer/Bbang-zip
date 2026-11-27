@@ -22,9 +22,18 @@ import {
   ArrowUp,
   ArrowLeft
 } from "lucide-react";
-import { onAuthStateChanged, signOut } from "firebase/auth";
-import { doc, getDoc, updateDoc, setDoc, increment } from "firebase/firestore";
-import { auth, db, handleFirestoreError, OperationType } from "./lib/firebase";
+import type { Session } from "@supabase/supabase-js";
+import {
+  BakeryStats,
+  createProfile,
+  deleteMyAccount,
+  fetchBakeryStats,
+  fetchProfile,
+  isGuestUid,
+  setBookmark,
+  updateProfile,
+  upsertRating
+} from "./lib/db";
 import { Bakery, Course, UserProfile, CustomList } from "./types";
 import { INITIAL_BAKERIES, INITIAL_COURSES } from "./data/bakeries";
 import { supabase } from "./lib/supabase";
@@ -85,238 +94,85 @@ export default function App() {
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
-  // Auto-backup user state to localStorage when changed
-  useEffect(() => {
-    if (user) {
-      const backupKey = `bbangzip_user_${user.email || user.uid}`;
-      localStorage.setItem(backupKey, JSON.stringify(user));
-    }
-  }, [user]);
-
-  const syncBakeriesWithFirestoreStats = async (currentBakeries: Bakery[]) => {
-    if (currentBakeries.length === 0) return;
-    try {
-      const { collection, getDocs } = await import("firebase/firestore");
-      const querySnapshot = await getDocs(collection(db, "bakeryStats"));
-      const statsMap: Record<string, { ratingSum: number; ratingCount: number; averageRating: number; saveCount: number }> = {};
-      querySnapshot.forEach((doc) => {
-        statsMap[doc.id] = doc.data() as any;
-      });
-
-      setBakeries((prev) => 
-        prev.map((b) => {
-          const stats = statsMap[b.id];
-          if (stats) {
-            return {
-              ...b,
-              rating: stats.averageRating !== undefined ? stats.averageRating : b.rating,
-              bookmarkCount: stats.saveCount !== undefined ? stats.saveCount : b.bookmarkCount,
-              ratingCount: stats.ratingCount !== undefined ? stats.ratingCount : 10
-            };
-          } else {
-            return {
-              ...b,
-              ratingCount: 10
-            };
-          }
-        })
-      );
-    } catch (err) {
-      console.warn("Failed to sync bakeries with Firestore stats:", err);
-    }
-  };
+  // Merge community stats (ratings / saves) from Supabase onto the bakery data.
+  // The seed rating counts as BASELINE_VOTES votes so one rating doesn't swing the average.
+  const BASELINE_VOTES = 10;
+  const applyStats = (list: Bakery[], stats: Record<string, BakeryStats>) =>
+    list.map((b) => {
+      const s = stats[b.id];
+      if (!s) return { ...b, ratingCount: BASELINE_VOTES };
+      const count = BASELINE_VOTES + s.ratingCount;
+      return {
+        ...b,
+        rating: parseFloat(((b.rating * BASELINE_VOTES + s.ratingSum) / count).toFixed(1)),
+        ratingCount: count,
+        bookmarkCount: b.bookmarkCount + s.saveCount
+      };
+    });
 
   const fetchBakeries = async (query?: string) => {
+    let list: Bakery[] = INITIAL_BAKERIES;
     try {
       const url = query ? `/api/bakeries?search=${encodeURIComponent(query)}` : "/api/bakeries";
       const res = await fetch(url);
-      if (res.ok) {
-        const data = await res.json();
-        setBakeries(data);
-        await syncBakeriesWithFirestoreStats(data);
-      } else {
-        setBakeries(INITIAL_BAKERIES);
-        await syncBakeriesWithFirestoreStats(INITIAL_BAKERIES);
-      }
+      if (res.ok) list = await res.json();
     } catch (err) {
       console.warn("Backend API not reachable, falling back to local dataset:", err);
-      setBakeries(INITIAL_BAKERIES);
-      await syncBakeriesWithFirestoreStats(INITIAL_BAKERIES);
+    }
+    setBakeries(list);
+
+    try {
+      setBakeries(applyStats(list, await fetchBakeryStats()));
+    } catch (err) {
+      console.warn("Failed to load bakery stats:", err);
     }
   };
 
   const handleRateBakery = async (bakeryId: string, ratingValue: number) => {
-    if (!user) return;
-    
-    const ratingId = `${user.uid}_${bakeryId}`;
-    const ratingRef = doc(db, "bakeryRatings", ratingId);
-    const statsRef = doc(db, "bakeryStats", bakeryId);
-    
+    if (!user || isGuestUid(user.uid)) return;
     try {
-      const { runTransaction } = await import("firebase/firestore");
-      await runTransaction(db, async (transaction) => {
-        const ratingSnap = await transaction.get(ratingRef);
-        const statsSnap = await transaction.get(statsRef);
-        
-        let oldRating = 0;
-        let hasOldRating = false;
-        if (ratingSnap.exists()) {
-          oldRating = ratingSnap.data().rating;
-          hasOldRating = true;
-        }
-        
-        transaction.set(ratingRef, {
-          userId: user.uid,
-          bakeryId,
-          rating: ratingValue,
-          createdAt: new Date().toISOString()
-        });
-        
-        const currentBakery = bakeries.find(b => b.id === bakeryId);
-        const initialRating = currentBakery ? currentBakery.rating : 4.5;
-        const initialSaves = currentBakery ? currentBakery.bookmarkCount : 0;
-        
-        if (statsSnap.exists()) {
-          const statsData = statsSnap.data();
-          const baseCount = statsData.ratingCount || 10;
-          const baseSum = statsData.ratingSum !== undefined ? statsData.ratingSum : (initialRating * baseCount);
-          
-          const newRatingCount = hasOldRating ? baseCount : baseCount + 1;
-          const newRatingSum = hasOldRating 
-            ? baseSum - oldRating + ratingValue
-            : baseSum + ratingValue;
-          const newAverageRating = newRatingCount > 0 ? (newRatingSum / newRatingCount) : 0;
-          
-          transaction.update(statsRef, {
-            ratingSum: newRatingSum,
-            ratingCount: newRatingCount,
-            averageRating: parseFloat(newAverageRating.toFixed(1))
-          });
-        } else {
-          const baseCount = 10;
-          const baseSum = initialRating * baseCount;
-          
-          const newRatingCount = baseCount + 1;
-          const newRatingSum = baseSum + ratingValue;
-          const newAverageRating = newRatingSum / newRatingCount;
-          
-          transaction.set(statsRef, {
-            id: bakeryId,
-            ratingSum: newRatingSum,
-            ratingCount: newRatingCount,
-            averageRating: parseFloat(newAverageRating.toFixed(1)),
-            saveCount: initialSaves
-          });
-        }
-      });
-      
+      await upsertRating(user.uid, bakeryId, ratingValue);
       await fetchBakeries();
     } catch (err) {
-      console.error("Failed to rate bakery in transaction:", err);
-      handleFirestoreError(err, OperationType.WRITE, `bakeryRatings/${ratingId}`);
+      console.error("Failed to save rating:", err);
     }
   };
 
-  // Supabase Auth State Tracker
+  // Supabase Auth: load the DB profile whenever the session changes
   useEffect(() => {
-    // Initial session check
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user) {
-        const sbUser = session.user;
-        const profile: UserProfile = {
-          uid: sbUser.id,
-          nickname: sbUser.user_metadata?.nickname || sbUser.email?.split("@")[0] || "단골손님",
-          email: sbUser.email || "",
-          preferredBread: sbUser.user_metadata?.preferredBread || ["소금빵"],
-          savedBakeries: [],
-          customLists: []
-        };
+    const loadUser = async (session: Session | null) => {
+      if (!session) {
+        // Keep an active guest session; otherwise signed out
+        setUser(prev => (prev && isGuestUid(prev.uid) ? prev : null));
+        setAuthChecking(false);
+        return;
+      }
+      try {
+        let profile = await fetchProfile(session.user.id);
+        if (!profile) {
+          await createProfile(session.user);
+          profile = await fetchProfile(session.user.id);
+        }
         setUser(profile);
-      } else {
+      } catch (err) {
+        console.error("Failed to load profile:", err);
         setUser(null);
       }
       setAuthChecking(false);
-    });
-
-    // Auth state change listener
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (session?.user) {
-        const sbUser = session.user;
-        const profile: UserProfile = {
-          uid: sbUser.id,
-          nickname: sbUser.user_metadata?.nickname || sbUser.email?.split("@")[0] || "단골손님",
-          email: sbUser.email || "",
-          preferredBread: sbUser.user_metadata?.preferredBread || ["소금빵"],
-          savedBakeries: [],
-          customLists: []
-        };
-        setUser(profile);
-      } else {
-        setUser(null);
-      }
-      setAuthChecking(false);
-    });
-
-    return () => {
-      subscription.unsubscribe();
     };
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
+      if (event === "TOKEN_REFRESHED" || event === "USER_UPDATED") return;
+      // Run DB calls outside the auth callback to avoid supabase-js lock deadlocks
+      setTimeout(() => loadUser(session), 0);
+    });
+
+    return () => subscription.unsubscribe();
   }, []);
 
-  const handleAuthSuccess = async (profile: UserProfile) => {
-    const backupKey = `bbangzip_user_${profile.email || profile.uid}`;
-    const cachedBackupRaw = localStorage.getItem(backupKey);
-    let finalProfile = { ...profile };
-
-    if (cachedBackupRaw) {
-      try {
-        const cachedBackup = JSON.parse(cachedBackupRaw);
-        
-        // Merge customLists
-        const mergedLists = [...(finalProfile.customLists || [])];
-        (cachedBackup.customLists || []).forEach((bkList: any) => {
-          if (!mergedLists.some(l => l.id === bkList.id)) {
-            mergedLists.push(bkList);
-          }
-        });
-
-        // Merge savedBakeries
-        const mergedSaved = Array.from(new Set([
-          ...(finalProfile.savedBakeries || []),
-          ...(cachedBackup.savedBakeries || [])
-        ]));
-
-        finalProfile = {
-          ...finalProfile,
-          nickname: cachedBackup.nickname || finalProfile.nickname,
-          profileImage: cachedBackup.profileImage || finalProfile.profileImage,
-          preferredBread: cachedBackup.preferredBread && cachedBackup.preferredBread.length > 0
-            ? cachedBackup.preferredBread
-            : finalProfile.preferredBread,
-          savedBakeries: mergedSaved,
-          customLists: mergedLists
-        };
-
-        // Sync back to Firestore if logged in with real account
-        if (!finalProfile.uid.startsWith("guest-") && !finalProfile.uid.startsWith("local-user-")) {
-          try {
-            await updateDoc(doc(db, "users", finalProfile.uid), {
-              nickname: finalProfile.nickname,
-              profileImage: finalProfile.profileImage,
-              preferredBread: finalProfile.preferredBread,
-              savedBakeries: finalProfile.savedBakeries,
-              customLists: finalProfile.customLists
-            });
-          } catch (syncErr) {
-            console.warn("Sync back to Firestore on success failed:", syncErr);
-          }
-        }
-      } catch (e) {
-        console.error("Backup parse error in success:", e);
-      }
-    }
-
-    localStorage.setItem(backupKey, JSON.stringify(finalProfile));
-    setUser(finalProfile);
+  // Only guest mode goes through here; real logins are picked up by onAuthStateChange
+  const handleAuthSuccess = (profile: UserProfile) => {
+    setUser(profile);
   };
 
   // Google Analytics Pageview Tracking Effect
@@ -366,142 +222,64 @@ export default function App() {
     }
   };
 
-  // 회원 탈퇴 및 개인정보 영구 파기 로직 (개인정보 보호법 제21조 규정 준수)
+  // 회원 탈퇴 및 개인정보 영구 파기 (개인정보 보호법 제21조) — auth 계정 삭제 시 모든 데이터 cascade 삭제
   const handleDeleteAccount = async () => {
     if (!user) return;
+    if (isGuestUid(user.uid)) {
+      setUser(null);
+      setActiveTab("map");
+      return;
+    }
 
     try {
-      // 1. Firestore 유저 데이터 우선 영구 파기 (회원 정보 및 보관 리스트 등)
-      if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-        const { deleteDoc, doc } = await import("firebase/firestore");
-        try {
-          await deleteDoc(doc(db, "users", user.uid));
-        } catch (fsErr) {
-          console.warn("Firestore user profile deletion bypass or error:", fsErr);
-        }
-      }
-
-      // 2. Firebase Auth 계정 영구 삭제
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        try {
-          await currentUser.delete();
-        } catch (authErr: any) {
-          console.warn("Auth account delete error:", authErr);
-          if (authErr.code === "auth/requires-recent-login") {
-            alert("보안을 위해 재로그인 후 탈퇴 처리가 가능합니다. 자동으로 로그아웃되니 재로그인 후 시도해 주세요.");
-            await signOut(auth);
-            setUser(null);
-            return;
-          }
-        }
-      }
-
-      // 3. 로컬 상태 완벽 초기화
+      await deleteMyAccount();
       setUser(null);
       setActiveTab("map");
       alert("Bbang Zip 단골 탈퇴 및 개인정보 파기 처리가 안전하게 완료되었습니다.");
     } catch (err) {
-      console.error("Account delete main error:", err);
-      // 로컬 강제 제거
-      setUser(null);
-      setActiveTab("map");
-      alert("탈퇴 처리가 완료되었습니다 (로컬 세션 정리 완료).");
+      console.error("Account delete error:", err);
+      alert("탈퇴 처리 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
     }
   };
 
-  // Bookmark toggling (FEAT-07)
+  // Bookmark toggling (FEAT-07) — optimistic update, rolled back on failure
   const handleToggleBookmark = async (bakeryId: string) => {
-    if (!user || user.uid.startsWith("guest-")) {
+    if (!user || isGuestUid(user.uid)) {
       setIsAuthModalOpen(true);
       return;
     }
 
     const hasSaved = user.savedBakeries.includes(bakeryId);
-    const updatedSaved = hasSaved 
-      ? user.savedBakeries.filter(id => id !== bakeryId)
-      : [...user.savedBakeries, bakeryId];
+    const delta = hasSaved ? -1 : 1;
+    const adjustCount = (d: number) =>
+      setBakeries(prev => prev.map(b =>
+        b.id === bakeryId ? { ...b, bookmarkCount: Math.max(0, b.bookmarkCount + d) } : b
+      ));
 
-    // 1. Update user profile state
-    const updatedUser = { ...user, savedBakeries: updatedSaved };
-    setUser(updatedUser);
+    setUser({
+      ...user,
+      savedBakeries: hasSaved
+        ? user.savedBakeries.filter(id => id !== bakeryId)
+        : [...user.savedBakeries, bakeryId]
+    });
+    adjustCount(delta);
 
-    // 2. Persist user profile in Firestore
-    if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-      try {
-        await updateDoc(doc(db, "users", user.uid), {
-          savedBakeries: updatedSaved
-        });
-      } catch (err) {
-        console.warn("Firestore user sync error:", err);
-        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
-      }
-
-      // 2.5 Update bakery stats saveCount in Firestore
-      const statsRef = doc(db, "bakeryStats", bakeryId);
-      try {
-        const statsSnap = await getDoc(statsRef);
-        if (statsSnap.exists()) {
-          await updateDoc(statsRef, {
-            saveCount: increment(hasSaved ? -1 : 1)
-          });
-        } else {
-          const currentBakery = bakeries.find(b => b.id === bakeryId);
-          const initialRating = currentBakery ? currentBakery.rating : 4.5;
-          const initialSaves = currentBakery ? currentBakery.bookmarkCount : 0;
-          await setDoc(statsRef, {
-            id: bakeryId,
-            ratingSum: initialRating * 10,
-            ratingCount: 10,
-            averageRating: initialRating,
-            saveCount: Math.max(0, initialSaves + (hasSaved ? -1 : 1))
-          });
-        }
-      } catch (err) {
-        console.warn("Firestore stats bookmark sync error:", err);
-      }
-    }
-
-    // 3. Increment / Decrement bookmark count in backend and local state
     try {
-      const res = await fetch(`/api/bakeries/${bakeryId}/bookmark`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          userId: user.uid,
-          action: hasSaved ? "remove" : "add"
-        })
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        setBakeries(prev => prev.map(b => 
-          b.id === bakeryId ? { ...b, bookmarkCount: data.bookmarkCount } : b
-        ));
-      } else {
-        // Fallback local updates
-        setBakeries(prev => prev.map(b => {
-          if (b.id === bakeryId) {
-            return {
-              ...b,
-              bookmarkCount: hasSaved ? Math.max(0, b.bookmarkCount - 1) : b.bookmarkCount + 1
-            };
-          }
-          return b;
-        }));
-      }
+      await setBookmark(user.uid, bakeryId, !hasSaved);
     } catch (err) {
-      console.error("Bookmark API failed:", err);
-      // Fallback local state increment
-      setBakeries(prev => prev.map(b => {
-        if (b.id === bakeryId) {
-          return {
-            ...b,
-            bookmarkCount: hasSaved ? Math.max(0, b.bookmarkCount - 1) : b.bookmarkCount + 1
-          };
-        }
-        return b;
-      }));
+      console.error("Bookmark sync failed:", err);
+      setUser(user);
+      adjustCount(-delta);
+    }
+  };
+
+  // Persist profile fields for signed-in (non-guest) users
+  const persistProfile = async (fields: Partial<UserProfile>) => {
+    if (!user || isGuestUid(user.uid)) return;
+    try {
+      await updateProfile(user.uid, fields);
+    } catch (err) {
+      console.error("Profile sync failed:", err);
     }
   };
 
@@ -535,16 +313,7 @@ export default function App() {
         const updatedUser = { ...user, customLists: updatedLists };
         setUser(updatedUser);
 
-        if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-          try {
-            await updateDoc(doc(db, "users", user.uid), {
-              customLists: updatedLists
-            });
-          } catch (err) {
-            console.warn("Firestore lists sync error:", err);
-            handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
-          }
-        }
+        await persistProfile({ customLists: updatedLists });
       }
     }
   };
@@ -558,35 +327,15 @@ export default function App() {
   // Custom folder List updates (FEAT-11)
   const handleUpdateUserLists = async (lists: CustomList[]) => {
     if (!user) return;
-    const updatedUser = { ...user, customLists: lists };
-    setUser(updatedUser);
-
-    if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-      try {
-        await updateDoc(doc(db, "users", user.uid), {
-          customLists: lists
-        });
-      } catch (err) {
-        console.warn("Firestore lists sync error:", err);
-        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
-      }
-    }
+    setUser({ ...user, customLists: lists });
+    await persistProfile({ customLists: lists });
   };
 
   // Update profile fields (e.g., profileImage)
   const handleUpdateProfile = async (updatedFields: Partial<UserProfile>) => {
     if (!user) return;
-    const updatedUser = { ...user, ...updatedFields };
-    setUser(updatedUser);
-
-    if (!user.uid.startsWith("guest-") && !user.uid.startsWith("local-user-")) {
-      try {
-        await updateDoc(doc(db, "users", user.uid), updatedFields);
-      } catch (err) {
-        console.warn("Firestore profile sync error:", err);
-        handleFirestoreError(err, OperationType.UPDATE, `users/${user.uid}`);
-      }
-    }
+    setUser({ ...user, ...updatedFields });
+    await persistProfile(updatedFields);
   };
 
   // Sidebar category selection trigger

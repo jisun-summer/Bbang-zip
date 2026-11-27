@@ -1,14 +1,5 @@
 import React, { useState } from "react";
 import { X, Mail, Lock, User, Check } from "lucide-react";
-import { auth, db, handleFirestoreError, OperationType } from "../lib/firebase";
-import { 
-  signInWithEmailAndPassword, 
-  createUserWithEmailAndPassword, 
-  signOut,
-  GoogleAuthProvider,
-  signInWithPopup
-} from "firebase/auth";
-import { doc, setDoc, getDoc } from "firebase/firestore";
 import { UserProfile } from "../types";
 import { CATEGORIES_LIST } from "../data/bakeries";
 import { supabase } from "../lib/supabase";
@@ -68,15 +59,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
       }
 
       if (data.user) {
-        const profile: UserProfile = {
-          uid: data.user.id,
-          nickname: data.user.user_metadata?.nickname || email.split("@")[0],
-          email: data.user.email || email,
-          preferredBread: data.user.user_metadata?.preferredBread || [],
-          savedBakeries: [],
-          customLists: []
-        };
-        onAuthSuccess(profile);
         onClose();
       }
     } catch (err: any) {
@@ -141,17 +123,13 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
         return;
       }
 
-      if (data.user) {
-        const profile: UserProfile = {
-          uid: data.user.id,
-          nickname: nickname || email.split("@")[0],
-          email: data.user.email || email,
-          preferredBread: selectedCats,
-          savedBakeries: [],
-          customLists: []
-        };
-        onAuthSuccess(profile);
+      if (data.session) {
         onClose();
+      } else if (data.user) {
+        // Email confirmation is enabled on the project
+        setError("가입 확인 메일을 보냈습니다. 메일의 링크를 눌러 인증을 완료한 뒤 로그인해 주세요.");
+        setStep(1);
+        setIsSignUp(false);
       }
     } catch (err: any) {
       console.error(err);
@@ -179,56 +157,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess }: AuthModalP
   const handleGoogleLogin = async () => {
     setError("");
     setLoading(true);
-    try {
-      const provider = new GoogleAuthProvider();
-      const result = await signInWithPopup(auth, provider);
-      const user = result.user;
-
-      let profile: UserProfile = {
-        uid: user.uid,
-        nickname: user.displayName || user.email?.split("@")[0] || "구글단골",
-        email: user.email || "",
-        preferredBread: ["소금빵", "크루아상"],
-        savedBakeries: [],
-        customLists: []
-      };
-
-      try {
-        const docRef = doc(db, "users", user.uid);
-        let docSnap;
-        try {
-          docSnap = await getDoc(docRef);
-        } catch (getErr) {
-          handleFirestoreError(getErr, OperationType.GET, `users/${user.uid}`);
-        }
-
-        if (docSnap.exists()) {
-          const data = docSnap.data();
-          profile = {
-            uid: user.uid,
-            nickname: data.nickname || profile.nickname,
-            email: data.email || profile.email,
-            preferredBread: data.preferredBread || [],
-            savedBakeries: data.savedBakeries || [],
-            customLists: data.customLists || []
-          };
-        } else {
-          try {
-            await setDoc(docRef, profile);
-          } catch (setErr) {
-            handleFirestoreError(setErr, OperationType.CREATE, `users/${user.uid}`);
-          }
-        }
-      } catch (fsErr) {
-        console.warn("Firestore error during Google login profile sync:", fsErr);
-      }
-
-      onAuthSuccess(profile);
-      onClose();
-    } catch (err: any) {
-      console.error("Google login error:", err);
-      setError("구글 로그인 중 오류가 발생했습니다. (만약 브라우저 보안 정책 등으로 인해 팝업이 차단되었다면 해제해 주세요)");
-    } finally {
+    // Redirects to Google; on return, App's onAuthStateChange loads the profile
+    const { error: oauthError } = await supabase.auth.signInWithOAuth({
+      provider: "google",
+      options: { redirectTo: window.location.origin }
+    });
+    if (oauthError) {
+      console.error("Google login error:", oauthError);
+      setError("구글 로그인 중 오류가 발생했습니다. 잠시 후 다시 시도해 주세요.");
       setLoading(false);
     }
   };

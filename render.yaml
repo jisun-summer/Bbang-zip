@@ -1,0 +1,38 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+# Dashboard: New → Blueprint → pick this repo. Values marked `sync: false` are asked for once.
+services:
+  - type: web
+    name: bbang-zip
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: remix_-bbang-zip
+    # --include=dev: the build needs vite/esbuild even though NODE_ENV=production
+    buildCommand: npm ci --include=dev && npm run build
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      # Public (bundled into the browser at build time)
+      - key: VITE_SUPABASE_URL
+        sync: false
+      - key: VITE_SUPABASE_ANON_KEY
+        sync: false
+      - key: VITE_NAVER_MAPS_CLIENT_ID
+        sync: false
+      - key: VITE_KAKAO_JS_KEY
+        sync: false
+      # Server-only secrets
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: KAKAO_REST_API_KEY
+        sync: false
+      - key: NAVER_SEARCH_CLIENT_ID
+        sync: false
+      - key: NAVER_SEARCH_CLIENT_SECRET
+        sync: false

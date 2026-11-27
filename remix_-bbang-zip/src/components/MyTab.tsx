@@ -24,6 +24,7 @@ import {
   Sparkles
 } from "lucide-react";
 import { Bakery, UserProfile, CustomList } from "../types";
+import { addComment, deletePost, isGuestUid, listPosts, setPostLike } from "../lib/db";
 import { BreadcrumbShareModal } from "./BreadcrumbShareModal";
 import TermsDetail from "./TermsDetail";
 import PrivacyDetail from "./PrivacyDetail";
@@ -278,14 +279,10 @@ export default function MyTab({
   const [commentTexts, setCommentTexts] = useState<{ [postId: string]: string }>({});
 
   const fetchAllPosts = async () => {
-    if (!user) return;
+    if (!user || isGuestUid(user.uid)) return;
     setPostsLoading(true);
     try {
-      const response = await fetch("/api/posts");
-      if (response.ok) {
-        const data = await response.json();
-        setAllPosts(data);
-      }
+      setAllPosts(await listPosts());
     } catch (err) {
       console.error("Error fetching posts:", err);
     } finally {
@@ -298,40 +295,29 @@ export default function MyTab({
   }, [user?.uid]);
 
   const handleLikePost = async (postId: string) => {
-    if (!user) {
+    if (!user || isGuestUid(user.uid)) {
       onOpenAuth();
       return;
     }
+    const post = allPosts.find(p => p.id === postId);
+    if (!post) return;
+    const liked = post.likes.includes(user.uid);
+    const nextLikes = liked ? post.likes.filter((id: string) => id !== user.uid) : [...post.likes, user.uid];
 
+    setAllPosts(prev => prev.map(p => (p.id === postId ? { ...p, likes: nextLikes } : p)));
     try {
-      const response = await fetch(`/api/posts/${postId}/like`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ userId: user.uid })
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        setAllPosts(prev => prev.map(p => p.id === postId ? { ...p, likes: data.likes } : p));
-      }
+      await setPostLike(postId, user.uid, !liked);
     } catch (err) {
       console.error(err);
+      setAllPosts(prev => prev.map(p => (p.id === postId ? { ...p, likes: post.likes } : p)));
     }
   };
 
   const handleDeletePost = async (postId: string) => {
     if (!window.confirm("이 소중한 게시글을 정말로 삭제할까요?")) return;
-
     try {
-      const response = await fetch(`/api/posts/${postId}`, {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ authorId: user?.uid || "anonymous" })
-      });
-
-      if (response.ok) {
-        setAllPosts(prev => prev.filter(p => p.id !== postId));
-      }
+      await deletePost(postId);
+      setAllPosts(prev => prev.filter(p => p.id !== postId));
     } catch (err) {
       console.error(err);
     }
@@ -339,36 +325,18 @@ export default function MyTab({
 
   const handleCreateComment = async (postId: string, e: React.FormEvent) => {
     e.preventDefault();
-    if (!user) {
+    if (!user || isGuestUid(user.uid)) {
       onOpenAuth();
       return;
     }
-
     const text = commentTexts[postId];
     if (!text || !text.trim()) return;
 
     try {
-      const response = await fetch(`/api/posts/${postId}/comments`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          content: text,
-          authorId: user.uid,
-          authorNickname: user.nickname
-        })
-      });
-
-      const data = await response.json();
-      if (response.ok) {
-        setAllPosts(prev => prev.map(p => {
-          if (p.id === postId) {
-            return { ...p, comments: [...p.comments, data] };
-          }
-          return p;
-        }));
-        setCommentTexts(prev => ({ ...prev, [postId]: "" }));
-        setExpandedComments(prev => ({ ...prev, [postId]: true }));
-      }
+      await addComment(postId, text.trim(), user.nickname);
+      setCommentTexts(prev => ({ ...prev, [postId]: "" }));
+      setExpandedComments(prev => ({ ...prev, [postId]: true }));
+      await fetchAllPosts();
     } catch (err) {
       console.error(err);
     }

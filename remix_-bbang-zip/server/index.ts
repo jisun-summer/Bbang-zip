@@ -1,6 +1,7 @@
 // Local server: `npm run dev` (Vite middleware) or `npm start` after `npm run build`.
 // On Vercel, api/index.ts serves the same API and Vercel serves the static build.
 import "dotenv/config";
+import "./env.js";
 import express from "express";
 import path from "path";
 import { createApp } from "./app.js";

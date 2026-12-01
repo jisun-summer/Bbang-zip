@@ -25,7 +25,7 @@ async function blogTotal(keyword: string): Promise<number> {
       },
     }
   );
-  if (!res.ok) throw new Error(`Naver blog search ${res.status}`);
+  if (!res.ok) throw new Error(`Naver blog search ${res.status}: ${(await res.text()).slice(0, 200)}`);
   return Number((await res.json()).total ?? 0);
 }
 

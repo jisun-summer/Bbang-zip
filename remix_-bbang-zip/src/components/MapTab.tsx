@@ -320,7 +320,7 @@ function MapSearchBar({
                       <div className="min-w-0 flex-1">
                         <h4 className="text-xs font-bold text-on-surface truncate">{bakery.name}</h4>
                         <p className="text-[9px] text-on-surface-variant truncate font-medium mt-0.5">
-                          {bakery.categories.join(", ")} · ★ {Number(bakery.rating).toFixed(1)}
+                          {bakery.categories.join(", ")} · ★ {bakery.ratingCount ? Number(bakery.rating).toFixed(1) : "-"}
                         </p>
                       </div>
                     </div>
@@ -582,7 +582,7 @@ function MapDetailPanel({
 
                     {/* Rating and Distance */}
                     <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[10px] sm:text-xs text-black/60 font-bold mt-1">
-                      <span className="text-[#fc4c02] font-black flex items-center gap-0.5">★ {Number(selectedBakery.rating).toFixed(1)}</span>
+                      <span className="text-[#fc4c02] font-black flex items-center gap-0.5">★ {selectedBakery.ratingCount ? Number(selectedBakery.rating).toFixed(1) : "-"}</span>
                       <span className="opacity-40">•</span>
                       <span>{distText}</span>
                     </div>
@@ -620,12 +620,13 @@ function MapDetailPanel({
               </div>
 
               {/* Representative menu or description */}
+              {selectedBakery.representativeMenu.length > 0 && (
               <div className="bg-[#fcfbf9] border border-black/5 rounded-2xl p-3 space-y-2 text-xs text-black/70">
                 <div className="flex items-center gap-1.5 font-black text-black text-xs">
                   <span>🥐</span>
                   <span>인기 대표 메뉴</span>
                 </div>
-                {selectedBakery.representativeMenu && selectedBakery.representativeMenu.length > 0 ? (
+
                   <div className="flex flex-col sm:flex-row gap-2">
                     {selectedBakery.representativeMenu.slice(0, 2).map((m) => (
                       <div key={m.id} className="flex-1 flex items-center gap-2 bg-white p-2 rounded-xl border border-black/5 shadow-3xs min-w-0">
@@ -637,12 +638,8 @@ function MapDetailPanel({
                       </div>
                     ))}
                   </div>
-                ) : (
-                  <p className="text-[11px] text-black/50 leading-relaxed break-keep font-medium">
-                    {selectedBakery.description}
-                  </p>
-                )}
               </div>
+              )}
 
               <div className="flex justify-end pt-1 border-t border-hairline mt-1">
                 <button
@@ -700,7 +697,7 @@ function MapDetailPanel({
                           {emoji} {bakery.name}
                         </h4>
                         <div className="flex items-center gap-1.5 mt-1">
-                          <span className="text-[10px] text-primary font-black flex items-center gap-0.5">★ {Number(bakery.rating).toFixed(1)}</span>
+                          <span className="text-[10px] text-primary font-black flex items-center gap-0.5">★ {bakery.ratingCount ? Number(bakery.rating).toFixed(1) : "-"}</span>
                           <span className="text-[9px] text-on-surface-variant font-mono">|</span>
                           <span className="text-[9px] text-on-surface-variant font-bold">인기지수: {bakery.bookmarkCount}</span>
                         </div>
@@ -831,7 +828,7 @@ function MapDetailPanel({
                           </div>
 
                           <div className="border-t border-hairline pt-1 flex items-center justify-between text-[8px] font-bold text-on-surface-variant font-mono">
-                            <span>⭐ {Number(bakery.rating).toFixed(1)}</span>
+                            <span>⭐ {bakery.ratingCount ? Number(bakery.rating).toFixed(1) : "-"}</span>
                             <span className="text-primary font-bold">확인 📍</span>
                           </div>
                         </div>
@@ -1420,15 +1417,29 @@ export default function MapTab(props: MapTabProps) {
   // First view: fit a NEARBY_RADIUS_KM circle around the user (or the default centre)
   const [initialFitDone, setInitialFitDone] = useState(false);
   useEffect(() => {
-    if (initialFitDone || !locationResolved || !isKakaoReady || !kakaoMapInstanceRef.current) return;
+    if (initialFitDone || !isKakaoReady || !kakaoMapInstanceRef.current) return;
+    const map = kakaoMapInstanceRef.current;
+    // Arrived with a bakery chosen elsewhere (home strip, detail page): show that bakery
+    if (selectedBakery) {
+      map.setCenter(new window.naver.maps.LatLng(selectedBakery.latitude, selectedBakery.longitude));
+      map.setZoom(16);
+      setInitialFitDone(true);
+      return;
+    }
+    // A course fits its own bounds (see the course effect)
+    if (selectedCourse || props.selectedCourseFromOther) {
+      setInitialFitDone(true);
+      return;
+    }
+    if (!locationResolved) return;
     const dLat = NEARBY_RADIUS_KM / 111;
     const dLng = NEARBY_RADIUS_KM / (111 * Math.cos((userLat * Math.PI) / 180));
-    kakaoMapInstanceRef.current.fitBounds(new window.naver.maps.LatLngBounds(
+    map.fitBounds(new window.naver.maps.LatLngBounds(
       new window.naver.maps.LatLng(userLat - dLat, userLng - dLng),
       new window.naver.maps.LatLng(userLat + dLat, userLng + dLng)
     ));
     setInitialFitDone(true);
-  }, [initialFitDone, locationResolved, isKakaoReady, userLat, userLng]);
+  }, [initialFitDone, locationResolved, isKakaoReady, userLat, userLng, selectedBakery, selectedCourse, props.selectedCourseFromOther]);
 
   // Sync zoom changes to Naver Map
   useEffect(() => {

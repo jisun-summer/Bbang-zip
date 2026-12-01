@@ -825,7 +825,7 @@ ${user?.nickname ? `${user.nickname}님의 선호 빵인 [${user.preferredBread.
                                       </div>
                                       <div className="flex items-center gap-1.5 mt-1.5">
                                         <span className="text-[10px] text-amber-500 font-bold flex items-center gap-0.5">
-                                          ★ {Number(b.rating).toFixed(1)}
+                                          ★ {b.ratingCount ? Number(b.rating).toFixed(1) : "-"}
                                         </span>
                                         <span className="text-[8px] bg-secondary-container text-on-secondary-container px-1 rounded font-medium">
                                           {b.categories[0]}

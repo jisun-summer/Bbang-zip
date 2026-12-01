@@ -459,7 +459,7 @@ export default function HomeTab({
 
                         <div className="border-t border-hairline pt-1.5 flex items-center justify-between text-[9px] font-medium">
                           <span className="text-on-surface-variant font-mono font-bold flex items-center gap-0.5">
-                            ⭐ {Number(bakery.rating).toFixed(1)} · 찜 {bakery.bookmarkCount}
+                            ⭐ {bakery.ratingCount ? Number(bakery.rating).toFixed(1) : "-"} · 찜 {bakery.bookmarkCount}
                           </span>
                           <button
                             onClick={() => onSelectBakery(bakery)}
@@ -620,7 +620,7 @@ export default function HomeTab({
 
                       <div className="border-t border-hairline pt-1.5 flex items-center justify-between text-[9px] font-medium">
                         <span className="text-on-surface-variant font-mono font-bold flex items-center gap-0.5">
-                          ⭐ {Number(bakery.rating).toFixed(1)} · 찜 {bakery.bookmarkCount}
+                          ⭐ {bakery.ratingCount ? Number(bakery.rating).toFixed(1) : "-"} · 찜 {bakery.bookmarkCount}
                         </span>
                         <button
                           onClick={() => onSelectBakery(bakery)}

@@ -13,7 +13,6 @@ import {
   Star,
   Map,
   Store,
-  Compass,
   Navigation,
   Share2
 } from "lucide-react";
@@ -21,6 +20,7 @@ import { Bakery, UserProfile } from "../types";
 import { getBakeryEmoji } from "./MapTab";
 import { fetchMyRating } from "../lib/db";
 import { shareBakeryToKakao } from "../lib/kakaoShare";
+import MiniMap from "./MiniMap";
 
 interface BakeryDetailProps {
   bakery: Bakery;
@@ -223,6 +223,63 @@ export default function BakeryDetail({
               <span>{bakery.address}</span>
             </p>
           </div>
+        </div>
+      </div>
+
+      {/* 위치·연락: Bbang Zip 지도가 기본, 외부 서비스는 보조 링크 */}
+      <div className="bg-white border border-hairline rounded-3xl p-5 shadow-xs space-y-3">
+        <div className="flex items-start justify-between gap-2">
+          <h3 className="text-xs font-bold text-on-surface flex items-center gap-1.5">
+            <MapPin size={14} className="text-on-surface-variant" />
+            <span>위치</span>
+          </h3>
+          <span className="text-[11px] text-on-surface-variant font-medium text-right break-keep">{bakery.address}</span>
+        </div>
+
+        <MiniMap lat={bakery.latitude} lng={bakery.longitude} label={bakery.name} onClick={() => onGoToMap(bakery)} />
+
+        <div className={`grid gap-2 ${bakery.phone ? "grid-cols-3" : "grid-cols-2"}`}>
+          <button
+            onClick={() => onGoToMap(bakery)}
+            className="col-span-1 bg-primary hover:bg-primary-dark text-on-primary font-bold text-xs py-3 rounded-xl transition-all cursor-pointer flex items-center justify-center gap-1.5"
+          >
+            <Map size={14} />
+            <span>Bbang Zip 지도에서 보기</span>
+          </button>
+          <a
+            href={`https://map.kakao.com/link/to/${encodeURIComponent(bakery.name)},${bakery.latitude},${bakery.longitude}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="border border-hairline hover:bg-surface-container-low text-on-surface font-bold text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-1.5"
+          >
+            <Navigation size={14} />
+            <span>길찾기</span>
+          </a>
+          {bakery.phone && (
+            <a
+              href={`tel:${bakery.phone}`}
+              className="border border-hairline hover:bg-surface-container-low text-on-surface font-bold text-xs py-3 rounded-xl transition-all flex items-center justify-center gap-1.5"
+            >
+              <Phone size={14} />
+              <span>전화하기</span>
+            </a>
+          )}
+        </div>
+
+        {/* Menus/hours/reviews aren't available via official APIs yet → secondary external links */}
+        <div className="pt-3 border-t border-hairline flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px]">
+          <span className="text-on-surface-variant font-medium">메뉴·영업시간·리뷰</span>
+          {[
+            { href: `https://map.naver.com/p/search/${encodeURIComponent(`${bakery.name} ${bakery.address}`.trim())}`, label: "네이버 플레이스" },
+            { href: bakery.kakaoPlaceUrl, label: "카카오맵" },
+            { href: bakery.homepageUrl, label: bakery.homepageUrl?.includes("instagram.com") ? "인스타그램" : "홈페이지" },
+          ]
+            .filter((l): l is { href: string; label: string } => !!l.href)
+            .map((l) => (
+              <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="font-bold text-on-surface underline underline-offset-2 hover:text-primary">
+                {l.label}
+              </a>
+            ))}
         </div>
       </div>
 
@@ -462,45 +519,6 @@ export default function BakeryDetail({
           </div>
         </div>
       )}
-
-      {/* 6. Quick contact & CTA */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        {/* Quick CTA - Go To Map */}
-        <button
-          onClick={() => onGoToMap(bakery)}
-          className="w-full bg-primary hover:bg-opacity-95 text-on-primary font-bold text-xs py-4 rounded-2xl transition-all shadow-md active:scale-98 cursor-pointer flex items-center justify-center gap-2"
-        >
-          <Map size={15} />
-          <span>지도로 이 빵집 가기</span>
-        </button>
-
-        {/* Quick contact list */}
-        <div className="bg-white border border-hairline rounded-2xl p-4 shadow-xs flex flex-col justify-center gap-2 text-xs font-bold text-on-surface-variant">
-          <div className="flex items-center gap-2">
-            <Phone size={13} className="text-primary" />
-            <span>전화: {bakery.phone || "정보 없음"}</span>
-          </div>
-          {[
-            { href: `https://map.naver.com/p/search/${encodeURIComponent(`${bakery.name} ${bakery.address}`.trim())}`, label: "네이버 지도에서 메뉴·영업시간 보기" },
-            { href: bakery.kakaoPlaceUrl, label: "카카오맵에서 보기" },
-            { href: bakery.homepageUrl, label: bakery.homepageUrl?.includes("instagram.com") ? "인스타그램" : "홈페이지" },
-          ]
-            .filter((l): l is { href: string; label: string } => !!l.href)
-            .map((l) => (
-              <div key={l.label} className="flex items-center gap-2 pt-1.5 border-t border-hairline">
-                <Compass size={13} className="text-primary" />
-                <a
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-primary hover:underline font-extrabold truncate flex-1"
-                >
-                  {l.label}
-                </a>
-              </div>
-            ))}
-        </div>
-      </div>
 
       {shareFeedback && (
         <div className="fixed top-24 left-1/2 -translate-x-1/2 z-[9999] bg-stone-900/95 backdrop-blur-xs text-white text-[11px] font-bold px-5 py-3 rounded-full shadow-lg border border-white/10 flex items-center gap-2 animate-fade-in whitespace-nowrap">

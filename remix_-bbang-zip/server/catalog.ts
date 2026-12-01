@@ -168,9 +168,17 @@ export async function naverBakeries(query: string, area: string, tag?: string): 
   return rows;
 }
 
-/** Serve a remote image through Naver's thumbnail server at a card-friendly size (~750px wide). */
-export const naverResized = (originalUrl: string) =>
-  `https://search.pstatic.net/common/?src=${encodeURIComponent(originalUrl)}&type=w750`;
+/**
+ * Serve a remote image through Naver's thumbnail server at a card-friendly size (~750px wide).
+ * Naver-hosted images (*.pstatic.net) go through /common; anything else must use /sunny
+ * (/common returns 403 for external hosts).
+ */
+export const naverResized = (originalUrl: string) => {
+  let host = "";
+  try { host = new URL(originalUrl).hostname; } catch { /* keep "" */ }
+  const path = host.endsWith("pstatic.net") ? "common" : "sunny";
+  return `https://search.pstatic.net/${path}/?src=${encodeURIComponent(originalUrl)}&type=w750`;
+};
 
 /**
  * Pick a photo of *this* shop from Naver image search, or none.

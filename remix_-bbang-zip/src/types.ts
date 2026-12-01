@@ -36,6 +36,7 @@ export interface Bakery {
   kakaoPlaceUrl?: string;
   homepageUrl?: string;             // 주로 인스타그램
   area?: string;
+  score?: number;                   // listing completeness/popularity (server/bakeries.ts#listingScore)
 }
 
 export interface Course {

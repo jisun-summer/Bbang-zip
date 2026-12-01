@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   Search,
   MapPin,
@@ -73,6 +73,10 @@ export const getBakeryEmoji = (categories: string[]): string => {
   if (catStr.includes("샌드위치")) return "🥪";
   return "🍞";
 };
+
+// Map browsing radius around the user and the most markers drawn at once
+const NEARBY_RADIUS_KM = 10;
+const MAX_MARKERS = 300;
 
 export const getWorkingStatus = (bakery: Bakery) => {
   if (!bakery.visitInfo) return null; // no hours collected yet
@@ -985,6 +989,7 @@ export default function MapTab(props: MapTabProps) {
   const MANGWON_CENTER_LNG = 126.901;
 
   const [mapCenter, setMapCenter] = useState({ lat: 37.5555, lng: 126.9030 });
+  const [mapBounds, setMapBounds] = useState<{ s: number; w: number; n: number; e: number } | null>(null);
   const [mapZoom, setMapZoom] = useState(12);
 
   // Real GPS Geolocation States
@@ -1150,10 +1155,13 @@ export default function MapTab(props: MapTabProps) {
     }
   }, [props.searchQueryFromOther, props.setSearchQueryFromOther]);
 
-  // Trigger GPS Geolocation tracking & 1km Radius Map Panning
-  const triggerRealGPS = () => {
+  // GPS: on first load we only record the position (the map then fits a 10km radius
+  // around it); the "내 위치 탐색" button zooms in close.
+  const [locationResolved, setLocationResolved] = useState(false);
+  const triggerRealGPS = (initial = false) => {
     if (!navigator.geolocation) {
       setGpsError("이 브라우저에서는 실시간 GPS를 지원하지 않습니다.");
+      setLocationResolved(true);
       return;
     }
     setGpsError("");
@@ -1162,20 +1170,23 @@ export default function MapTab(props: MapTabProps) {
         const { latitude, longitude } = position.coords;
         setUserLat(latitude);
         setUserLng(longitude);
-        panToCoordinates(latitude, longitude);
-        // Level 3 in Kakao Map shows approx ~1km radius view
-        setMapZoom(16);
+        if (!initial) {
+          panToCoordinates(latitude, longitude);
+          setMapZoom(16);
+        }
+        setLocationResolved(true);
       },
       (error) => {
         console.warn("Geolocation tracking error:", error);
         setGpsError("GPS 위치 권한을 확인하거나, iframe 환경인 경우 상단 '새 탭으로 열기'를 클릭해 주세요.");
+        setLocationResolved(true); // fall back to the default centre
       },
-      { enableHighAccuracy: true, timeout: 8000 }
+      { enableHighAccuracy: !initial, timeout: initial ? 5000 : 8000, maximumAge: 5 * 60 * 1000 }
     );
   };
 
   useEffect(() => {
-    triggerRealGPS();
+    triggerRealGPS(true);
   }, []);
 
   const addRecentSearch = (query: string) => {
@@ -1235,10 +1246,15 @@ export default function MapTab(props: MapTabProps) {
     localStorage.setItem(key, JSON.stringify(updated));
   };
 
-  const filteredBakeries = props.bakeries.filter(bakery => {
+  const filteredBakeries = useMemo(() => props.bakeries.filter(bakery => {
     // If a course is selected, strictly display ONLY the bakeries included in this course
     if (selectedCourse) {
       return selectedCourse.bakeryIds.includes(bakery.id);
+    }
+
+    // Browsing (no search): only bakeries within NEARBY_RADIUS_KM of the user / default centre
+    if (!searchQuery.trim() && getDistance(userLat, userLng, bakery.latitude, bakery.longitude) > NEARBY_RADIUS_KM) {
+      return false;
     }
 
     if (searchQuery.trim()) {
@@ -1264,9 +1280,9 @@ export default function MapTab(props: MapTabProps) {
     }
 
     return true;
-  });
+  }), [props.bakeries, selectedCourse, searchQuery, selectedCategories, isSignatureFilter, isOpenNowFilter, userLat, userLng]);
 
-  const finalFilteredBakeries = selectedCourse
+  const finalFilteredBakeries = useMemo(() => selectedCourse
     ? selectedCourse.bakeryIds
       .map(id => props.bakeries.find(b => b.id === id))
       .filter((b): b is Bakery => b !== undefined)
@@ -1276,7 +1292,31 @@ export default function MapTab(props: MapTabProps) {
         const distB = getDistance(userLat, userLng, b.latitude, b.longitude);
         return distA - distB;
       })
-      : filteredBakeries;
+      : filteredBakeries, [selectedCourse, props.bakeries, isDistanceFilter, filteredBakeries, userLat, userLng]);
+
+  // Markers: only what is on screen (plus a margin), best listings first, capped so the
+  // map never draws thousands of DOM markers at once.
+  const markerBakeries = useMemo(() => {
+    if (selectedCourse) return finalFilteredBakeries;
+    let list = finalFilteredBakeries;
+    if (mapBounds) {
+      const padLat = (mapBounds.n - mapBounds.s) * 0.2;
+      const padLng = (mapBounds.e - mapBounds.w) * 0.2;
+      list = list.filter(b =>
+        b.latitude >= mapBounds.s - padLat && b.latitude <= mapBounds.n + padLat &&
+        b.longitude >= mapBounds.w - padLng && b.longitude <= mapBounds.e + padLng);
+    }
+    const rank = (b: Bakery) => (b.score ?? 0) + 2 * ((b.bookmarkCount ?? 0) + (b.ratingCount ?? 0));
+    const shown = list.length > MAX_MARKERS ? [...list].sort((a, b) => rank(b) - rank(a)).slice(0, MAX_MARKERS) : [...list];
+    if (selectedBakery && !shown.some(b => b.id === selectedBakery.id)) shown.push(selectedBakery);
+    return shown;
+  }, [finalFilteredBakeries, mapBounds, selectedCourse, selectedBakery]);
+
+  // Redraw markers only when the set of markers (or selection) actually changes
+  const markerKey = useMemo(
+    () => `${markerBakeries.map(b => b.id).join(",")}|${selectedBakery?.id ?? ""}|${selectedCourse?.id ?? ""}`,
+    [markerBakeries, selectedBakery, selectedCourse]
+  );
 
   const toggleCategory = (cat: string) => {
     if (selectedCategories.includes(cat)) {
@@ -1360,8 +1400,13 @@ export default function MapTab(props: MapTabProps) {
     const listener = window.naver.maps.Event.addListener(map, 'idle', () => {
       const center = map.getCenter();
       const zoom = map.getZoom();
+      const bounds = map.getBounds();
       setMapCenter({ lat: center.lat(), lng: center.lng() });
       setMapZoom(zoom);
+      setMapBounds({
+        s: bounds.getSW().lat(), w: bounds.getSW().lng(),
+        n: bounds.getNE().lat(), e: bounds.getNE().lng(),
+      });
     });
 
     return () => {
@@ -1371,6 +1416,19 @@ export default function MapTab(props: MapTabProps) {
       }
     };
   }, [isKakaoReady]);
+
+  // First view: fit a NEARBY_RADIUS_KM circle around the user (or the default centre)
+  const [initialFitDone, setInitialFitDone] = useState(false);
+  useEffect(() => {
+    if (initialFitDone || !locationResolved || !isKakaoReady || !kakaoMapInstanceRef.current) return;
+    const dLat = NEARBY_RADIUS_KM / 111;
+    const dLng = NEARBY_RADIUS_KM / (111 * Math.cos((userLat * Math.PI) / 180));
+    kakaoMapInstanceRef.current.fitBounds(new window.naver.maps.LatLngBounds(
+      new window.naver.maps.LatLng(userLat - dLat, userLng - dLng),
+      new window.naver.maps.LatLng(userLat + dLat, userLng + dLng)
+    ));
+    setInitialFitDone(true);
+  }, [initialFitDone, locationResolved, isKakaoReady, userLat, userLng]);
 
   // Sync zoom changes to Naver Map
   useEffect(() => {
@@ -1390,7 +1448,7 @@ export default function MapTab(props: MapTabProps) {
 
     const map = kakaoMapInstanceRef.current;
 
-    finalFilteredBakeries.forEach(bakery => {
+    markerBakeries.forEach(bakery => {
       const isSelected = selectedBakery?.id === bakery.id;
       const isInCourse = selectedCourse?.bakeryIds.includes(bakery.id);
       const emoji = getBakeryEmoji(bakery.categories);
@@ -1454,7 +1512,8 @@ export default function MapTab(props: MapTabProps) {
 
       kakaoMarkersRef.current.push(marker);
     });
-  }, [finalFilteredBakeries, selectedBakery, selectedCourse, isKakaoReady]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [markerKey, isKakaoReady]);
 
   // Sync real-time GPS user dot overlay
   useEffect(() => {
@@ -1653,7 +1712,7 @@ export default function MapTab(props: MapTabProps) {
           </div>
           <span className="text-[10px] font-black text-choco-brown whitespace-nowrap">실시간 GPS 활성화</span>
           <button
-            onClick={triggerRealGPS}
+            onClick={() => triggerRealGPS()}
             className="ml-1 px-1.5 py-0.5 bg-primary/10 hover:bg-primary/20 text-primary text-[9px] font-bold rounded-md cursor-pointer transition-colors"
             title="현재 내 위치로 이동"
           >
@@ -1782,7 +1841,7 @@ export default function MapTab(props: MapTabProps) {
             −
           </button>
           <button
-            onClick={triggerRealGPS}
+            onClick={() => triggerRealGPS()}
             className="w-9 h-9 bg-white/95 backdrop-blur-xs border border-choco-brown/15 hover:bg-primary/10 hover:text-primary rounded-lg flex items-center justify-center text-choco-brown shadow-xs cursor-pointer transition-colors"
             title="내 접속 위치로 이동 (반경 3km)"
           >

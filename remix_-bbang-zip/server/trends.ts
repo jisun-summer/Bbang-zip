@@ -10,7 +10,7 @@ import { Router } from "express";
 import { CATEGORIES_LIST } from "../src/data/categories.js";
 import { adminDb, sleep } from "./catalog.js";
 import { db } from "./supabase.js";
-import { BakeryRow, toBakery } from "./bakeries.js";
+import { BakeryRow, listingScore, toBakery } from "./bakeries.js";
 
 const seoulDate = (d = new Date()) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Seoul" }).format(d); // YYYY-MM-DD
@@ -111,6 +111,22 @@ function dailyPick<T extends { id: string }>(rows: T[], n: number, seed: string)
   return [...rows].sort((a, b) => h(seed + a.id) - h(seed + b.id)).slice(0, n);
 }
 
+/** Saves/ratings from real users, keyed by bakery id. */
+async function userStats(): Promise<Map<string, number>> {
+  const { data } = await db.rpc("bakery_stats");
+  return new Map((data ?? []).map((r: any) => [r.bakery_id, Number(r.save_count) + Number(r.rating_count)]));
+}
+
+/**
+ * Showcase for the trend strip: complete, well-known listings first (listingScore + user
+ * activity). Rotates daily among the top 24 so the strip stays fresh, then shows them best-first.
+ */
+function pickShowcase(rows: BakeryRow[], stats: Map<string, number>): BakeryRow[] {
+  const score = (r: BakeryRow) => listingScore(r) + 2 * (stats.get(r.id) ?? 0);
+  const top = [...rows].sort((a, b) => score(b) - score(a)).slice(0, 24);
+  return dailyPick(top, 8, seoulDate()).sort((a, b) => score(b) - score(a));
+}
+
 async function buildTrends(): Promise<TrendResponse | null> {
   const since = seoulDate(new Date(Date.now() - 30 * 24 * 60 * 60 * 1000));
   const { data, error } = await db
@@ -131,7 +147,7 @@ async function buildTrends(): Promise<TrendResponse | null> {
 
   const { data: shops } = await db
     .from("bakeries")
-    .select("id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url, bread_tags")
+    .select("id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url, bread_tags, sources")
     .contains("bread_tags", [lead.keyword])
     .not("image_url", "is", null)
     .limit(200);
@@ -143,7 +159,7 @@ async function buildTrends(): Promise<TrendResponse | null> {
     top: {
       keyword: lead.keyword,
       label: label(mode, lead),
-      bakeries: dailyPick((shops ?? []) as BakeryRow[], 8, seoulDate()).map(toBakery),
+      bakeries: pickShowcase((shops ?? []) as BakeryRow[], await userStats()).map(toBakery),
     },
   };
 }
@@ -159,6 +175,7 @@ trendsRouter.get("/", async (_req, res) => {
       trendCache = { value: await buildTrends(), expiresAt: Date.now() + 30 * 60 * 1000 };
     }
     if (!trendCache.value) return res.status(204).end();
+    res.set("Cache-Control", "public, s-maxage=1800, stale-while-revalidate=86400");
     res.json(trendCache.value);
   } catch (err) {
     console.error("GET /api/trends failed:", err);

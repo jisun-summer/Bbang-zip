@@ -110,21 +110,15 @@ export default function App() {
   // not-yet-covered neighbourhood; merge those results into the catalog we hold
   // instead of replacing it (so clearing the search and saved bakeries keep working).
   const fetchBakeries = async (query?: string) => {
-    let list: Bakery[] = [];
-    try {
-      const url = query ? `/api/bakeries?search=${encodeURIComponent(query)}` : "/api/bakeries";
-      const res = await fetch(url);
-      if (res.ok) list = await res.json();
-    } catch (err) {
-      console.warn("Failed to load bakeries:", err);
-    }
-
-    let stats: Record<string, BakeryStats> = {};
-    try {
-      stats = await fetchBakeryStats();
-    } catch (err) {
-      console.warn("Failed to load bakery stats:", err);
-    }
+    // Catalog and user stats load in parallel
+    const url = query ? `/api/bakeries?search=${encodeURIComponent(query)}` : "/api/bakeries";
+    const [list, stats] = await Promise.all([
+      fetch(url)
+        .then(res => (res.ok ? res.json() as Promise<Bakery[]> : []))
+        .catch(err => { console.warn("Failed to load bakeries:", err); return [] as Bakery[]; }),
+      fetchBakeryStats()
+        .catch(err => { console.warn("Failed to load bakery stats:", err); return {} as Record<string, BakeryStats>; }),
+    ]);
     const withStats = applyStats(list, stats);
 
     if (query) {

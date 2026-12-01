@@ -21,6 +21,26 @@ export interface BakeryRow {
   image_url: string | null;
   image_source_url: string | null;
   bread_tags: string[] | null;
+  sources: string[] | null;
+}
+
+const FRANCHISES = /파리바게뜨|뚜레쥬르|던킨|크리스피크림|브레댄코|삼립|아티제|폴바셋|스타벅스/;
+
+/**
+ * How complete and how "known" a listing is, from evidence we actually have:
+ * a Naver Place photo, appearing in Naver's popularity-ranked top results, contact info,
+ * and being returned for several bread-type searches. Big franchises rank lower so
+ * independent bakeries surface. User saves/ratings are added on the client.
+ */
+export function listingScore(row: BakeryRow): number {
+  let score = 0;
+  if (row.image_url) score += row.image_source_url?.includes("ldb-phinf.pstatic.net") ? 3 : 1;
+  if (row.sources?.includes("naver")) score += 2;
+  if (row.phone) score += 1;
+  if (row.homepage_url) score += 1;
+  score += Math.min(2, (row.bread_tags?.length ?? 0) * 0.5);
+  if (FRANCHISES.test(row.name)) score -= 2;
+  return score;
 }
 
 export function toBakery(row: BakeryRow): Bakery {
@@ -50,11 +70,12 @@ export function toBakery(row: BakeryRow): Bakery {
     kakaoPlaceUrl: row.kakao_place_url ?? undefined,
     homepageUrl: row.homepage_url ?? undefined,
     area: row.area ?? undefined,
+    score: listingScore(row),
   };
 }
 
 const COLUMNS =
-  "id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url, bread_tags";
+  "id, name, category, road_address, address, phone, latitude, longitude, area, kakao_place_url, homepage_url, image_url, image_source_url, bread_tags, sources";
 
 
 /**
@@ -189,6 +210,10 @@ bakeriesRouter.get("/", async (req, res) => {
   try {
     const search = typeof req.query.search === "string" ? req.query.search : "";
     const rows = search ? await searchWithFill(search) : await listAllBakeriesCached();
+    // Let Vercel's CDN serve repeat requests; the catalog only changes when collected/filled
+    res.set("Cache-Control", search
+      ? "public, s-maxage=300, stale-while-revalidate=3600"
+      : "public, s-maxage=600, stale-while-revalidate=86400");
     res.json(rows.map(toBakery));
   } catch (err) {
     console.error("GET /api/bakeries failed:", err);

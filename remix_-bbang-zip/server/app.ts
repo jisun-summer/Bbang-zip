@@ -32,7 +32,8 @@ export function createApp() {
       res.json({ ok: true });
     } catch (err) {
       console.error("cron trends failed:", err);
-      res.status(500).json({ error: "snapshot failed" });
+      // Caller is authenticated (Vercel Cron / owner), so the reason is safe to return
+      res.status(500).json({ error: "snapshot failed", reason: (err as Error)?.message ?? String(err) });
     }
   });
 
